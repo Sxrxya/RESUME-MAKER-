@@ -7,12 +7,14 @@ import base64
 import logging
 import os
 import re
+import secrets
 import sys
 import tempfile
+import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import FastAPI, File, HTTPException, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -317,6 +319,8 @@ def download_flexible_html(payload: ResumePayload):
 MASKED_STORE: Dict[str, Dict[str, Any]] = {}
 MASKED_DIR = os.path.join(tempfile.gettempdir(), "voltare_masked")
 os.makedirs(MASKED_DIR, exist_ok=True)
+ADMIN_SESSION_TTL_SECONDS = 8 * 60 * 60
+ADMIN_SESSIONS: Dict[str, Tuple[str, float]] = {}
 
 
 class AdminLoginRequest(BaseModel):
@@ -326,12 +330,32 @@ class AdminLoginRequest(BaseModel):
 
 ADMIN_CREDENTIALS = {
     "akashvoltare": ("Akashvoltare", "U002", True),
-    "tahoora@voltare.in": ("tahoora@voltare.in", "VOLT-AIRts04", True),
-    "anchit@voltare.in": ("anchit@voltare.in", "VOLT-AIRag98", True),
-    "priyanshu@voltare.in": ("priyanshu@voltare.in", "VOLT-AIRps05", True),
-    "ajith@voltare.in": ("ajith@voltare.in", "VOLT-AIRak05", True),
-    "suriya@voltare.in": ("suriya@voltare.in", "VOLT-AIRsp05", True),
+    "tahoora@voltare.in": ("tahoora@voltare.in", "EMPVL_112", True),
+    "anchit@voltare.in": ("anchit@voltare.in", "EMPVL_113", True),
+    "priyanshu@voltare.in": ("priyanshu@voltare.in", "EMPVL_114", True),
+    "ajith@voltare.in": ("ajith@voltare.in", "EMPVL_115", True),
+    "suriya@voltare.in": ("suriya@voltare.in", "EMPVL_116", True),
 }
+
+
+def require_admin_token(authorization: Optional[str] = Header(default=None)) -> str:
+    """Validate a bearer token issued by the admin login endpoint."""
+    scheme, separator, token = (authorization or "").partition(" ")
+    if not separator or scheme.lower() != "bearer" or not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Admin session is missing or expired. Please sign in again.",
+        )
+
+    session = ADMIN_SESSIONS.get(token)
+    if not session or session[1] <= time.time():
+        ADMIN_SESSIONS.pop(token, None)
+        raise HTTPException(
+            status_code=401,
+            detail="Admin session is missing or expired. Please sign in again.",
+        )
+
+    return token
 
 
 @app.post("/api/admin/login")
@@ -351,7 +375,11 @@ def admin_login(payload: AdminLoginRequest):
         password_matches = False
 
     if credentials and password_matches:
-        session_token = uuid.uuid4().hex
+        session_token = secrets.token_urlsafe(32)
+        ADMIN_SESSIONS[session_token] = (
+            display_username,
+            time.time() + ADMIN_SESSION_TTL_SECONDS,
+        )
         return {
             "success": True,
             "token": session_token,
@@ -362,7 +390,14 @@ def admin_login(payload: AdminLoginRequest):
     raise HTTPException(status_code=401, detail="Invalid administrator credentials")
 
 
-@app.post("/api/admin/mask-resumes")
+@app.post("/api/admin/logout")
+def admin_logout(token: str = Depends(require_admin_token)):
+    """Revoke the current admin session."""
+    ADMIN_SESSIONS.pop(token, None)
+    return {"success": True}
+
+
+@app.post("/api/admin/mask-resumes", dependencies=[Depends(require_admin_token)])
 async def mask_resumes_endpoint(files: List[UploadFile] = File(...)):
     """
     Upload between 1 and 10 resumes (PDF, DOCX) and automatically mask personal information:
@@ -514,7 +549,10 @@ async def mask_resumes_endpoint(files: List[UploadFile] = File(...)):
     }
 
 
-@app.get("/api/admin/download-masked/{file_id}")
+@app.get(
+    "/api/admin/download-masked/{file_id}",
+    dependencies=[Depends(require_admin_token)],
+)
 def download_masked_file(file_id: str):
     """
     Download an individually processed masked resume.
@@ -531,7 +569,10 @@ def download_masked_file(file_id: str):
     )
 
 
-@app.delete("/api/admin/masked-resumes/{file_id}")
+@app.delete(
+    "/api/admin/masked-resumes/{file_id}",
+    dependencies=[Depends(require_admin_token)],
+)
 def delete_masked_file(file_id: str):
     """Permanently remove a processed resume from storage and the download registry."""
     meta = MASKED_STORE.get(file_id)

@@ -5,41 +5,60 @@ import unittest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from fastapi.testclient import TestClient
-from backend.api_server import app
+from backend import api_server
 from frontend.candidate_form import SAMPLE_CANDIDATE_DATA
 
-client = TestClient(app)
+client = TestClient(api_server.app)
 
 
 class TestApiServer(unittest.TestCase):
     def test_admin_login_accepts_all_admin_accounts(self):
-        admins = [
-            ("Akashvoltare", "U002", "Akashvoltare"),
-            ("tahoora@voltare.in", "VOLT-AIRts04", "tahoora@voltare.in"),
-            ("anchit@voltare.in", "VOLT-AIRag98", "anchit@voltare.in"),
-            ("priyanshu@voltare.in", "VOLT-AIRps05", "priyanshu@voltare.in"),
-            ("ajith@voltare.in", "VOLT-AIRak05", "ajith@voltare.in"),
-            ("suriya@voltare.in", "VOLT-AIRsp05", "suriya@voltare.in"),
-        ]
-
-        for username, password, expected_username in admins:
+        for username, (expected_username, password, _) in api_server.ADMIN_CREDENTIALS.items():
             with self.subTest(username=username):
                 response = client.post(
                     "/api/admin/login",
-                    json={"username": username, "password": password},
+                    json={"username": username.upper(), "password": password},
                 )
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()["username"], expected_username)
 
     def test_admin_login_rejects_incorrect_password(self):
+        password = api_server.ADMIN_CREDENTIALS["akashvoltare"][1]
         response = client.post(
             "/api/admin/login",
             json={
-                "username": "tahoora@voltare.in",
-                "password": "VOLT-AIRTS04",
+                "username": "Akashvoltare",
+                "password": password.swapcase(),
             },
         )
         self.assertEqual(response.status_code, 401)
+
+    def test_admin_endpoints_require_and_revoke_a_valid_session(self):
+        response = client.get("/api/admin/download-masked/not-a-real-file")
+        self.assertEqual(response.status_code, 401)
+
+        username, password, _ = api_server.ADMIN_CREDENTIALS["akashvoltare"]
+        login = client.post(
+            "/api/admin/login",
+            json={"username": username.upper(), "password": password},
+        )
+        self.assertEqual(login.status_code, 200)
+        token = login.json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        authorized = client.get(
+            "/api/admin/download-masked/not-a-real-file",
+            headers=headers,
+        )
+        self.assertEqual(authorized.status_code, 404)
+
+        logout = client.post("/api/admin/logout", headers=headers)
+        self.assertEqual(logout.status_code, 200)
+        revoked = client.get(
+            "/api/admin/download-masked/not-a-real-file",
+            headers=headers,
+        )
+        self.assertEqual(revoked.status_code, 401)
 
     def test_health(self):
         response = client.get("/api/health")

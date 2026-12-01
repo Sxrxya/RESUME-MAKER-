@@ -27,6 +27,16 @@ from backend.resume_masker import (
 REDIRECT_URL = "https://www.voltare.in/"
 
 
+def _admin_auth_headers(client):
+    username, password, _ = api_server.ADMIN_CREDENTIALS["akashvoltare"]
+    response = client.post(
+        "/api/admin/login",
+        json={"username": username, "password": password},
+    )
+    assert response.status_code == 200
+    return {"Authorization": f"Bearer {response.json()['token']}"}
+
+
 def _create_pdf(text):
     document = fitz.open()
     page = document.new_page(width=1000, height=300)
@@ -134,10 +144,12 @@ def test_unrecoverable_pdf_has_a_clear_error():
 
 
 def test_pdf_api_returns_safe_error_and_logs_traceback(caplog):
+    client = TestClient(api_server.app)
     with caplog.at_level(logging.ERROR):
-        response = TestClient(api_server.app).post(
+        response = client.post(
             "/api/admin/mask-resumes",
             files={"files": ("invalid.pdf", b"this is not a PDF", "application/pdf")},
+            headers=_admin_auth_headers(client),
         )
 
     result = response.json()["results"][0]
@@ -325,9 +337,11 @@ def test_admin_can_permanently_remove_processed_resume():
         "LinkedIn: linkedin.com/in/alex-smith  GitHub: github.com/alexsmith"
     )
     client = TestClient(api_server.app)
+    headers = _admin_auth_headers(client)
     upload_response = client.post(
         "/api/admin/mask-resumes",
         files={"files": ("resume.pdf", _create_pdf(original), "application/pdf")},
+        headers=headers,
     )
 
     assert upload_response.status_code == 200
@@ -336,7 +350,7 @@ def test_admin_can_permanently_remove_processed_resume():
     assert result["stats"]["linkedin_profiles"] == 1
     assert result["stats"]["github_profiles"] == 1
 
-    download_response = client.get(result["download_url"])
+    download_response = client.get(result["download_url"], headers=headers)
     assert download_response.status_code == 200
     downloaded = fitz.open(stream=download_response.content, filetype="pdf")
     downloaded_text = downloaded[0].get_text()
@@ -356,11 +370,14 @@ def test_admin_can_permanently_remove_processed_resume():
 
     file_id = result["file_id"]
     stored_path = api_server.MASKED_STORE[file_id]["path"]
-    delete_response = client.delete(f"/api/admin/masked-resumes/{file_id}")
+    delete_response = client.delete(
+        f"/api/admin/masked-resumes/{file_id}",
+        headers=headers,
+    )
 
     assert delete_response.status_code == 200
     assert delete_response.json()["success"] is True
     assert not os.path.exists(stored_path)
     assert file_id not in api_server.MASKED_STORE
-    assert client.get(result["download_url"]).status_code == 404
+    assert client.get(result["download_url"], headers=headers).status_code == 404
 

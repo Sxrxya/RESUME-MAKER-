@@ -20,7 +20,7 @@ export default function AdminLogin() {
   // If already authenticated, redirect directly to dashboard
   useEffect(() => {
     try {
-      if (sessionStorage.getItem('voltare_admin_auth') === 'true') {
+      if (sessionStorage.getItem('voltare_admin_token')) {
         navigate('/admin/dashboard', { replace: true });
       }
     } catch { }
@@ -64,7 +64,6 @@ export default function AdminLogin() {
     setIsLoading(true);
 
     try {
-      // Attempt backend authentication
       const response = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,37 +73,31 @@ export default function AdminLogin() {
         }),
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        sessionStorage.setItem('voltare_admin_auth', 'true');
-        sessionStorage.setItem('voltare_admin_user', data.username || 'Akashvoltare');
-        navigate('/admin/dashboard');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        setFeedback({
+          type: 'error',
+          message: response.status === 401
+            ? 'Invalid username or password. Check the capitalization and try again.'
+            : (errorData.detail || `Login service returned an error (${response.status}).`)
+        });
         return;
       }
 
-      // Allow case-insensitive matching (e.g. u002 or U002, Akashvoltare or akashvoltare)
-      if (trimmedUser.toLowerCase() === 'akashvoltare' && trimmedPass.toUpperCase() === 'U002') {
-        sessionStorage.setItem('voltare_admin_auth', 'true');
-        sessionStorage.setItem('voltare_admin_user', 'Akashvoltare');
-        navigate('/admin/dashboard');
-        return;
+      const data = await response.json();
+      if (!data.token || !data.username) {
+        throw new Error('The login service returned an invalid session response.');
       }
 
+      sessionStorage.setItem('voltare_admin_token', data.token);
+      sessionStorage.setItem('voltare_admin_user', data.username);
+      navigate('/admin/dashboard');
+    } catch (error) {
       setFeedback({
         type: 'error',
-        message: 'Invalid administrator credentials. Please check your username and password.'
-      });
-    } catch (_err) {
-      // Graceful offline fallback
-      if (trimmedUser.toLowerCase() === 'akashvoltare' && trimmedPass.toUpperCase() === 'U002') {
-        sessionStorage.setItem('voltare_admin_auth', 'true');
-        sessionStorage.setItem('voltare_admin_user', 'Akashvoltare');
-        navigate('/admin/dashboard');
-        return;
-      }
-      setFeedback({
-        type: 'error',
-        message: 'Invalid administrator credentials. Please check your username and password.'
+        message: error instanceof TypeError
+          ? 'Could not reach the login service. Check that the backend is running and try again.'
+          : (error.message || 'Login failed. Please try again.')
       });
     } finally {
       setIsLoading(false);

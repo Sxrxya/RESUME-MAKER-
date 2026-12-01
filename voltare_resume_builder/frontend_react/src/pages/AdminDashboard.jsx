@@ -15,6 +15,14 @@ function formatFileSize(bytes) {
   return `${(bytes / (k * 1024)).toFixed(2)} MB`;
 }
 
+function getAdminAuthHeaders() {
+  const token = sessionStorage.getItem('voltare_admin_token');
+  if (!token) {
+    throw new Error('Your admin session has expired. Please sign in again.');
+  }
+  return { Authorization: `Bearer ${token}` };
+}
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [adminUser, setAdminUser] = useState(() => {
@@ -36,8 +44,7 @@ export default function AdminDashboard() {
   // Authentication Guard: Ensure user is logged in
   useEffect(() => {
     try {
-      const isAuth = sessionStorage.getItem('voltare_admin_auth');
-      if (isAuth !== 'true') {
+      if (!sessionStorage.getItem('voltare_admin_token')) {
         navigate('/admin', { replace: true });
       }
     } catch {
@@ -45,9 +52,23 @@ export default function AdminDashboard() {
     }
   }, [navigate]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const token = sessionStorage.getItem('voltare_admin_token');
+    if (token) {
+      try {
+        const response = await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok && response.status !== 401) {
+          console.error('Admin session revocation failed:', response.status);
+        }
+      } catch (error) {
+        console.error('Could not reach the admin logout service:', error);
+      }
+    }
     try {
-      sessionStorage.removeItem('voltare_admin_auth');
+      sessionStorage.removeItem('voltare_admin_token');
       sessionStorage.removeItem('voltare_admin_user');
     } catch { }
     navigate('/admin');
@@ -178,6 +199,7 @@ export default function AdminDashboard() {
 
       const response = await fetch('/api/admin/mask-resumes', {
         method: 'POST',
+        headers: getAdminAuthHeaders(),
         body: formData,
       });
 
@@ -204,7 +226,9 @@ export default function AdminDashboard() {
     if (!resultItem.download_url) return;
 
     try {
-      const resp = await fetch(resultItem.download_url);
+      const resp = await fetch(resultItem.download_url, {
+        headers: getAdminAuthHeaders(),
+      });
       if (!resp.ok) throw new Error('Download failed');
       const blob = await resp.blob();
       const url = window.URL.createObjectURL(blob);
@@ -215,8 +239,9 @@ export default function AdminDashboard() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-    } catch (_err) {
-      setErrorMessage(`Failed to download ${resultItem.masked_filename}`);
+    } catch (error) {
+      const detail = error instanceof Error ? `: ${error.message}` : '';
+      setErrorMessage(`Failed to download ${resultItem.masked_filename}${detail}`);
     }
   };
 
@@ -233,6 +258,7 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`/api/admin/masked-resumes/${encodeURIComponent(resultItem.file_id)}`, {
         method: 'DELETE',
+        headers: getAdminAuthHeaders(),
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
