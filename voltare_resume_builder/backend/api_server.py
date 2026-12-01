@@ -324,22 +324,38 @@ class AdminLoginRequest(BaseModel):
     password: str
 
 
+ADMIN_CREDENTIALS = {
+    "akashvoltare": ("Akashvoltare", "U002", True),
+    "tahoora@voltare.in": ("tahoora@voltare.in", "VOLT-AIRts04", True),
+    "anchit@voltare.in": ("anchit@voltare.in", "VOLT-AIRag98", True),
+    "priyanshu@voltare.in": ("priyanshu@voltare.in", "VOLT-AIRps05", True),
+    "ajith@voltare.in": ("ajith@voltare.in", "VOLT-AIRak05", True),
+    "suriya@voltare.in": ("suriya@voltare.in", "VOLT-AIRsp05", True),
+}
+
+
 @app.post("/api/admin/login")
 def admin_login(payload: AdminLoginRequest):
-    """
-    Validate administrator credentials.
-    Current development credentials:
-    Username: Akashvoltare (case-insensitive)
-    Password: U002 or u002 (case-insensitive)
-    """
-    u = payload.username.strip()
+    """Validate administrator credentials."""
+    u = payload.username.strip().lower()
     p = payload.password.strip()
-    if u.lower() == "akashvoltare" and p.upper() == "U002":
+    credentials = ADMIN_CREDENTIALS.get(u)
+    if credentials:
+        display_username, expected_password, case_sensitive = credentials
+        password_matches = (
+            p == expected_password
+            if case_sensitive
+            else p.upper() == expected_password.upper()
+        )
+    else:
+        password_matches = False
+
+    if credentials and password_matches:
         session_token = uuid.uuid4().hex
         return {
             "success": True,
             "token": session_token,
-            "username": "Akashvoltare",
+            "username": display_username,
             "role": "administrator",
             "message": "Authentication successful"
         }

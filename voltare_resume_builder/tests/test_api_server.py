@@ -12,6 +12,35 @@ client = TestClient(app)
 
 
 class TestApiServer(unittest.TestCase):
+    def test_admin_login_accepts_all_admin_accounts(self):
+        admins = [
+            ("Akashvoltare", "U002", "Akashvoltare"),
+            ("tahoora@voltare.in", "VOLT-AIRts04", "tahoora@voltare.in"),
+            ("anchit@voltare.in", "VOLT-AIRag98", "anchit@voltare.in"),
+            ("priyanshu@voltare.in", "VOLT-AIRps05", "priyanshu@voltare.in"),
+            ("ajith@voltare.in", "VOLT-AIRak05", "ajith@voltare.in"),
+            ("suriya@voltare.in", "VOLT-AIRsp05", "suriya@voltare.in"),
+        ]
+
+        for username, password, expected_username in admins:
+            with self.subTest(username=username):
+                response = client.post(
+                    "/api/admin/login",
+                    json={"username": username, "password": password},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["username"], expected_username)
+
+    def test_admin_login_rejects_incorrect_password(self):
+        response = client.post(
+            "/api/admin/login",
+            json={
+                "username": "tahoora@voltare.in",
+                "password": "VOLT-AIRTS04",
+            },
+        )
+        self.assertEqual(response.status_code, 401)
+
     def test_health(self):
         response = client.get("/api/health")
         self.assertEqual(response.status_code, 200)

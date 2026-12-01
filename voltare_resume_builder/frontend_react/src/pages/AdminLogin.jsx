@@ -7,9 +7,7 @@ import Footer from '../components/Footer';
  * AdminLogin Component
  * 
  * Provides authenticated login for the Resume Masking Admin Dashboard.
- * Credentials:
- *   Username: Akashvoltare
- *   Password: U002
+ * Credentials are validated by the backend.
  */
 export default function AdminLogin() {
   const navigate = useNavigate();
