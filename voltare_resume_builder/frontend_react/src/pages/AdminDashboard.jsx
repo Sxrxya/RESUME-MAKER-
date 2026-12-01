@@ -354,35 +354,35 @@ export default function AdminDashboard() {
         <div className="admin-masking-rules-card">
           <div className="rules-header">
             <h3>🔒 Automated Personal Information Masking Rules</h3>
-            <span className="rules-badge">Preserves Original Format & Layout</span>
+            <span className="rules-badge">Four Xs at 10 pt; preserves layout</span>
           </div>
           <div className="rules-grid">
             <div className="rule-item">
               <span className="rule-icon">📞</span>
               <div>
                 <strong>Phone Numbers</strong>
-                <p>Last 5 digits masked: <code>9876543210 → 98765XXXXX</code></p>
+                <p>Masked with four Xs: <code>9876543210 → XXXX</code></p>
               </div>
             </div>
             <div className="rule-item">
               <span className="rule-icon">🔗</span>
               <div>
                 <strong>LinkedIn Profiles</strong>
-                <p>Visible label: <code>LinkedIn</code>; remaining profile content masked</p>
+                <p>Profile details are replaced with <code>XXXX</code></p>
               </div>
             </div>
             <div className="rule-item">
               <span className="rule-icon">✉️</span>
               <div>
                 <strong>Email Addresses</strong>
-                <p>Username masked: <code>akashkumar@gmail.com → XXXXXXXXXX@gmail.com</code></p>
+                <p>Full address is replaced with <code>XXXX</code></p>
               </div>
             </div>
             <div className="rule-item">
               <span className="rule-icon">🐙</span>
               <div>
                 <strong>GitHub Profiles</strong>
-                <p>Visible label: <code>Git</code>; remaining profile content masked</p>
+                <p>Profile details are replaced with <code>XXXX</code></p>
               </div>
             </div>
           </div>

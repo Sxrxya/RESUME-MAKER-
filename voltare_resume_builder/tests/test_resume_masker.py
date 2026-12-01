@@ -10,6 +10,7 @@ from docx import Document
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.shared import Pt
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -82,21 +83,41 @@ def test_pdf_masks_phone_email_and_profile_urls():
     document.close()
 
     assert "alex@example.com" not in masked_text
-    assert "XXXX@example.com" in masked_text
+    assert masked_text.count("XXXX") == 4
     assert "+1 415 555 2671" not in masked_text
-    assert "+1 415 55X XXXX" in masked_text
     assert "2021-2025" in masked_text
     assert "2021 2025" in masked_text
     assert "2018.2020" in masked_text
     assert "2018 - 2020" in masked_text
     assert "linkedin.com/in/alex-smith" not in masked_text
     assert "github.com/alexsmith" not in masked_text
-    assert "LinkedInXXXXXXXXXX" in masked_text
-    assert "GitXXXXXXXXXX" in masked_text
     assert stats["emails"] == 1
     assert stats["linkedin_profiles"] == 1
     assert stats["github_profiles"] == 1
     assert stats["phone_numbers"] == 1
+
+
+def test_pdf_masks_use_fixed_ten_point_font_size():
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "alex@example.com", fontsize=7)
+    page.insert_text((72, 110), "+1 415 555 2671", fontsize=18)
+    source_bytes = document.tobytes()
+    document.close()
+
+    masked_bytes, _ = mask_pdf(source_bytes)
+    masked_document = fitz.open(stream=masked_bytes, filetype="pdf")
+    mask_spans = [
+        span
+        for block in masked_document[0].get_text("dict")["blocks"]
+        for line in block.get("lines", [])
+        for span in line.get("spans", [])
+        if span["text"] == "XXXX"
+    ]
+
+    assert len(mask_spans) == 2
+    assert all(abs(span["size"] - 10) < 0.01 for span in mask_spans)
+    masked_document.close()
 
 
 def test_pdf_with_broken_startxref_is_repaired_and_page_count_preserved():
@@ -118,7 +139,7 @@ def test_pdf_with_broken_startxref_is_repaired_and_page_count_preserved():
     output = fitz.open(stream=masked_bytes, filetype="pdf")
     assert output.page_count == 2
     assert "alex@example.com" not in output[0].get_text()
-    assert "XXXX@example.com" in output[0].get_text()
+    assert "XXXX" in output[0].get_text()
     assert stats["emails"] == 1
     output.close()
 
@@ -210,19 +231,19 @@ def test_pdf_redirects_all_external_links_including_pages_without_pii():
     ]
     assert masked_uris == [REDIRECT_URL, REDIRECT_URL]
     assert "Portfolio" in masked[0].get_text()
-    assert "LinkedIn" in masked[1].get_text()
+    assert "XXXX" in masked[1].get_text()
     original.close()
     masked.close()
 
 
-def test_linkedin_and_github_shorthand_keep_only_requested_labels():
+def test_linkedin_and_github_shorthand_use_fixed_four_character_masks():
     original = "Linkedin/Akashkumarsingh.o|Github/Ak26creator"
 
     masked, stats = mask_text_content(original)
 
     linkedin, github = masked.split("|")
-    assert linkedin == f"LinkedIn{'X' * len('/Akashkumarsingh.o')}"
-    assert github == f"Git{'X' * len('hub/Ak26creator')}"
+    assert linkedin == "XXXX"
+    assert github == "XXXX"
     assert stats["linkedin_profiles"] == 1
     assert stats["github_profiles"] == 1
 
@@ -240,7 +261,6 @@ def test_year_ranges_are_not_masked_as_phone_numbers():
     assert "2018.2020" in masked
     assert "2018 - 2020" in masked
     assert "+1 415 555 2671" not in masked
-    assert "+1 415 55X XXXX" in masked
     assert stats["phone_numbers"] == 1
 
 
@@ -290,8 +310,7 @@ def test_docx_masks_visible_urls_and_hyperlink_targets():
     assert "linkedin.com/in/alex-smith" not in text
     assert "github.com/alexsmith" not in text
     assert "Portfolio" in text
-    assert f"LinkedIn{'X' * (len('linkedin.com/in/alex-smith') - len('LinkedIn'))}" in text
-    assert f"Git{'X' * (len('github.com/alexsmith') - len('Git'))}" in text
+    assert text.count("XXXX") >= 4
     assert link_targets == [REDIRECT_URL, REDIRECT_URL]
     assert original_link_targets == [
         "https://linkedin.com/in/alex-smith",
@@ -301,6 +320,27 @@ def test_docx_masks_visible_urls_and_hyperlink_targets():
     assert stats["linkedin_profiles"] >= 1
     assert stats["github_profiles"] == 1
     assert stats["phone_numbers"] == 1
+
+
+def test_docx_masks_use_fixed_ten_point_font_and_preserve_neighbor_size():
+    document = Document()
+    paragraph = document.add_paragraph()
+    source_run = paragraph.add_run(
+        "Email: alex@example.com ; Phone: +1 415 555 2671"
+    )
+    source_run.font.size = Pt(16)
+    source = io.BytesIO()
+    document.save(source)
+
+    masked_bytes, _ = mask_docx(source.getvalue())
+    masked_paragraph = Document(io.BytesIO(masked_bytes)).paragraphs[0]
+
+    assert masked_paragraph.text == "Email: XXXX ; Phone: XXXX"
+    mask_runs = [run for run in masked_paragraph.runs if run.text == "XXXX"]
+    surrounding_runs = [run for run in masked_paragraph.runs if run.text != "XXXX"]
+    assert len(mask_runs) == 2
+    assert all(run.font.size == Pt(10) for run in mask_runs)
+    assert all(run.font.size == Pt(16) for run in surrounding_runs)
 
 
 def test_docx_redirects_hyperlinks_without_other_maskable_content():
@@ -360,13 +400,10 @@ def test_admin_can_permanently_remove_processed_resume():
     assert "2021 2025" in downloaded_text
     assert "2018.2020" in downloaded_text
     assert "2018 - 2020" in downloaded_text
-    assert "XXXX@example.com" in downloaded_text
+    assert downloaded_text.count("XXXX") == 4
     assert "+1 415 555 2671" not in downloaded_text
-    assert "+1 415 55X XXXX" in downloaded_text
     assert "linkedin.com/in/alex-smith" not in downloaded_text
     assert "github.com/alexsmith" not in downloaded_text
-    assert "LinkedInXXXXXXXXXX" in downloaded_text
-    assert "GitXXXXXXXXXX" in downloaded_text
 
     file_id = result["file_id"]
     stored_path = api_server.MASKED_STORE[file_id]["path"]

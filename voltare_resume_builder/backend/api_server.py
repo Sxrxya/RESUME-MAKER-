@@ -401,10 +401,7 @@ def admin_logout(token: str = Depends(require_admin_token)):
 async def mask_resumes_endpoint(files: List[UploadFile] = File(...)):
     """
     Upload between 1 and 10 resumes (PDF, DOCX) and automatically mask personal information:
-    - Phone Number (last 5 digits masked)
-    - LinkedIn Profile (only the "LinkedIn" label remains visible)
-    - Email Address (username before @ masked, domain preserved)
-    - GitHub Profile (only "Git" remains visible)
+    - Phone numbers, LinkedIn, email, and GitHub details are replaced with "XXXX" at 10 pt.
     """
     if not files or len(files) == 0:
         raise HTTPException(status_code=400, detail="No resume files uploaded. Please upload at least 1 file.")

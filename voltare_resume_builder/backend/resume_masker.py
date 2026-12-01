@@ -1,15 +1,14 @@
 """
 Resume Masking Engine for Voltare Resume Builder
-Supports PDF and DOCX anonymization while strictly preserving original
-document formatting, layout, fonts, and structure.
+Supports PDF and DOCX anonymization while preserving document layout and
+surrounding formatting. Mask replacements use a fixed 10-point size.
 
 Masking Requirements:
-- Phone Number: Mask the last 5 digits (e.g. 9876543210 -> 98765XXXXX, +91 98765 43210 -> +91 98765 XXXXX)
-- LinkedIn Profile: Keep the LinkedIn label and mask the remaining field content.
-- Email Address: Mask username before @, preserve domain (e.g. akashkumar@gmail.com -> XXXXXXXXXX@gmail.com)
-- GitHub Profile: Keep "Git" and mask the remaining field content.
+- Phone Number, LinkedIn Profile, Email Address, and GitHub Profile: Replace each
+  detected detail with exactly "XXXX" using a 10-point mask.
 """
 
+import copy
 import io
 import logging
 import os
@@ -22,10 +21,14 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import docx
 import fitz
+from docx.oxml import OxmlElement
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml.ns import qn
 
 logger = logging.getLogger(__name__)
+
+MASK_REPLACEMENT = "XXXX"
+MASK_FONT_SIZE_PT = 10.0
 
 
 class PDFProcessingError(Exception):
@@ -69,11 +72,10 @@ YEAR_RANGE_PATTERN = re.compile(
 
 
 def mask_phone_number(val: str) -> str:
-    """Mask the last 5 digits of each phone number."""
+    """Replace a phone number with the fixed mask."""
     digits = [i for i, c in enumerate(val) if c.isdigit()]
     if len(digits) >= 7:
-        to_mask = set(digits[-5:])
-        return ''.join('X' if i in to_mask else c for i, c in enumerate(val))
+        return MASK_REPLACEMENT
     return val
 
 
@@ -83,21 +85,18 @@ def is_year_range(val: str) -> bool:
 
 
 def mask_email_address(user: str, domain: str) -> str:
-    """Mask the entire username portion before @ with matching count of X."""
-    mask_len = max(len(user), 8)
-    return ('X' * len(user)) + domain
+    """Replace an email address with the fixed mask."""
+    return MASK_REPLACEMENT
 
 
 def mask_linkedin_url(prefix: str, user: str, suffix: str) -> str:
-    """Keep the LinkedIn label visible and mask the rest of the profile field."""
-    masked_length = max(len(prefix) + len(user) + len(suffix) - len("LinkedIn"), 0)
-    return f"LinkedIn{'X' * masked_length}"
+    """Replace a LinkedIn profile with the fixed mask."""
+    return MASK_REPLACEMENT
 
 
 def mask_github_url(prefix: str, user: str, suffix: str) -> str:
-    """Keep only "Git" visible and mask the rest of the profile field."""
-    masked_length = max(len(prefix) + len(user) + len(suffix) - len("Git"), 0)
-    return f"Git{'X' * masked_length}"
+    """Replace a GitHub profile with the fixed mask."""
+    return MASK_REPLACEMENT
 
 
 def mask_text_content(text: str) -> Tuple[str, Dict[str, int]]:
@@ -426,7 +425,6 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
                         else:
                             fontname = "helv"
 
-                        fontsize = s.get("size")
                         color_int = s.get("color", 0)
                         r = ((color_int >> 16) & 255) / 255.0
                         g = ((color_int >> 8) & 255) / 255.0
@@ -442,7 +440,7 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
 
                 # 2. Draw masked replacement text at exact coordinate baseline
                 for r in rects:
-                    use_fontsize = fontsize or max(r.height * 0.78, 8.0)
+                    use_fontsize = MASK_FONT_SIZE_PT
                     baseline_y = r.y1 - max((r.height - use_fontsize) / 2.0, 1.5)
                     point = fitz.Point(r.x0, baseline_y)
 
@@ -516,6 +514,59 @@ def _set_text_node_value(node, text: str) -> None:
         node.attrib.pop(space_attr, None)
 
 
+def _run_segment(run, target_node, text: str, keep_before: bool):
+    children = list(run)
+    target_index = children.index(target_node)
+    segment = copy.deepcopy(run)
+    segment_children = list(segment)
+    segment_target = segment_children[target_index]
+
+    for index, child in enumerate(segment_children):
+        if child.tag == qn("w:rPr"):
+            continue
+        if (keep_before and index > target_index) or (
+            not keep_before and index < target_index
+        ):
+            segment.remove(child)
+
+    _set_text_node_value(segment_target, text)
+    return segment
+
+
+def _has_run_content(run) -> bool:
+    return any(child.tag != qn("w:rPr") for child in run)
+
+
+def _make_mask_run(source_run):
+    mask_run = OxmlElement("w:r")
+    source_properties = source_run.find(qn("w:rPr"))
+    properties = (
+        copy.deepcopy(source_properties)
+        if source_properties is not None
+        else OxmlElement("w:rPr")
+    )
+    for size_tag in ("w:sz", "w:szCs"):
+        size = properties.find(qn(size_tag))
+        if size is None:
+            size = OxmlElement(size_tag)
+            properties.append(size)
+        size.set(qn("w:val"), str(int(MASK_FONT_SIZE_PT * 2)))
+    mask_run.append(properties)
+
+    text_node = OxmlElement("w:t")
+    text_node.text = MASK_REPLACEMENT
+    mask_run.append(text_node)
+    return mask_run
+
+
+def _replace_run(run, replacements) -> None:
+    parent = run.getparent()
+    run_index = parent.index(run)
+    parent.remove(run)
+    for offset, replacement in enumerate(replacements):
+        parent.insert(run_index + offset, replacement)
+
+
 def mask_paragraph(p, entities: List[Tuple[str, str, str]]) -> int:
     """
     Mask entities across normal and hyperlink runs while preserving run formatting.
@@ -527,6 +578,7 @@ def mask_paragraph(p, entities: List[Tuple[str, str, str]]) -> int:
     masked_count = 0
     for ent_type, original, masked in entities:
         while True:
+            text_nodes = _paragraph_text_nodes(p)
             node_texts = [node.text or "" for node in text_nodes]
             paragraph_text = "".join(node_texts)
             start = paragraph_text.find(original)
@@ -548,21 +600,56 @@ def mask_paragraph(p, entities: List[Tuple[str, str, str]]) -> int:
             )
             start_offset = start - offsets[start_node][0]
             end_offset = end - offsets[end_node][0]
+            start_node_element = text_nodes[start_node]
+            end_node_element = text_nodes[end_node]
+            start_run = start_node_element.getparent()
+            end_run = end_node_element.getparent()
+            while start_run is not None and start_run.tag != qn("w:r"):
+                start_run = start_run.getparent()
+            while end_run is not None and end_run.tag != qn("w:r"):
+                end_run = end_run.getparent()
 
-            if start_node == end_node:
-                value = node_texts[start_node]
-                _set_text_node_value(
-                    text_nodes[start_node],
-                    value[:start_offset] + masked + value[end_offset:],
+            if start_run is None or end_run is None:
+                raise ValueError("Text node is not contained in a Word run.")
+
+            prefix = node_texts[start_node][:start_offset]
+            suffix = node_texts[end_node][end_offset:]
+            mask_run = _make_mask_run(start_run)
+
+            if start_run is end_run:
+                prefix_run = _run_segment(
+                    start_run, start_node_element, prefix, keep_before=True
                 )
+                suffix_run = _run_segment(
+                    end_run, end_node_element, suffix, keep_before=False
+                )
+                replacements = []
+                if _has_run_content(prefix_run):
+                    replacements.append(prefix_run)
+                replacements.append(mask_run)
+                if _has_run_content(suffix_run):
+                    replacements.append(suffix_run)
+                _replace_run(start_run, replacements)
             else:
-                _set_text_node_value(
-                    text_nodes[start_node],
-                    node_texts[start_node][:start_offset] + masked,
+                prefix_run = _run_segment(
+                    start_run, start_node_element, prefix, keep_before=True
+                )
+                replacements = []
+                if _has_run_content(prefix_run):
+                    replacements.append(prefix_run)
+                replacements.append(mask_run)
+                _replace_run(start_run, replacements)
+
+                suffix_run = _run_segment(
+                    end_run, end_node_element, suffix, keep_before=False
+                )
+                _replace_run(
+                    end_run,
+                    [suffix_run] if _has_run_content(suffix_run) else [],
                 )
                 for index in range(start_node + 1, end_node):
                     _set_text_node_value(text_nodes[index], "")
-                _set_text_node_value(text_nodes[end_node], node_texts[end_node][end_offset:])
+
             masked_count += 1
 
     return masked_count
