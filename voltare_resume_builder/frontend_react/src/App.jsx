@@ -37,6 +37,7 @@ export default function App() {
         <Route path="/builder/strict" element={<ResumeBuilder initialMode="standard" />} />
         <Route path="/builder/technical" element={<ResumeBuilder initialMode="flexible" />} />
         <Route path="/builder/non-technical" element={<ResumeBuilder initialMode="non_technical" />} />
+        <Route path="/upload" element={<Navigate to="/" replace />} />
 
         {/* Dedicated Admin Login Routes */}
         <Route path="/admin" element={<AdminLogin />} />

@@ -12,7 +12,7 @@ import sys
 import tempfile
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -33,6 +33,7 @@ from backend.flexible_validation import validate_flexible_resume
 from backend.layout_engine import get_validation_summary, validate_layout
 from backend.pdf_generator import generate_pdf_sync, verify_pdf
 from backend.resume_masker import PDFProcessingError, mask_resume_file
+from backend.resume_import import MAX_UPLOAD_BYTES, ResumeImportError, analyze_resume
 from backend.resume_renderer import render_resume_html
 from backend.validation import validate_all
 from backend.watermark_extractor import (
@@ -68,6 +69,31 @@ class ResumePayload(BaseModel):
     is_non_technical: Optional[bool] = False
 
 
+class ResumeImportRenderRequest(BaseModel):
+    category: Literal["strict", "technical", "non_technical"]
+    data: Dict[str, Any]
+
+
+def _render_imported_resume(category: str, data: Dict[str, Any]) -> str:
+    watermark = get_watermark_base64()
+    if category == "strict":
+        return render_resume_html(data, watermark_base64=watermark)
+    return render_flexible_html(
+        data,
+        watermark_base64=watermark,
+        is_non_technical=category == "non_technical",
+    )
+
+
+def _import_download_filename(category: str, data: Dict[str, Any]) -> str:
+    personal_key = "personal_info" if category == "strict" else "personal"
+    personal = data.get(personal_key, {})
+    first = personal.get("first_name", "")
+    last = personal.get("second_name", "") if category == "strict" else personal.get("last_name", "")
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{first}_{last}").strip("_")
+    return f"Resume_{name or 'Candidate'}.pdf"
+
+
 @app.get("/api/health")
 def health_check():
     """Health check and watermark status."""
@@ -88,6 +114,94 @@ def get_config():
         "watermark_base64": watermark_b64,
         "watermark_exists": bool(watermark_b64),
     }
+
+
+@app.post("/api/resume-import/analyze")
+async def analyze_uploaded_resume(file: UploadFile = File(...)):
+    """Extract and classify a PDF/DOCX resume locally without persisting it."""
+    try:
+        content = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="The file is larger than the 10 MB upload limit.")
+        analysis = analyze_resume(file.filename or "", content)
+        category = analysis["category"]
+        if category and not analysis["needs_confirmation"]:
+            analysis["preview_html"] = _render_imported_resume(
+                category, analysis["data_by_category"][category]
+            )
+        else:
+            analysis["preview_html"] = ""
+            analysis["warnings"].append(
+                "The resume category is uncertain. Confirm the suggested format before previewing."
+            )
+        return analysis
+    except ResumeImportError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("Resume import analysis failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=500,
+            detail="The resume could not be analyzed. Please try another PDF or DOCX file.",
+        ) from exc
+    finally:
+        await file.close()
+
+
+@app.post("/api/resume-import/preview")
+def preview_imported_resume(payload: ResumeImportRenderRequest):
+    """Render extracted data using one of the existing resume templates."""
+    try:
+        html = _render_imported_resume(payload.category, payload.data)
+        return {"html": html}
+    except Exception as exc:
+        logger.error("Resume import preview failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=500,
+            detail="The resume preview could not be generated. Please review the extracted information and try again.",
+        ) from exc
+
+
+@app.post("/api/resume-import/download")
+def download_imported_resume(payload: ResumeImportRenderRequest):
+    """Generate a PDF and return it directly; no public download URL is created."""
+    output_fd, output_path = tempfile.mkstemp(prefix="voltare_import_", suffix=".pdf")
+    os.close(output_fd)
+    try:
+        html = _render_imported_resume(payload.category, payload.data)
+        generate_pdf_sync(html, output_path)
+        verification = verify_pdf(output_path)
+        if verification["page_count"] < 1 or not verification["has_content"]:
+            raise RuntimeError("The generated resume PDF was empty.")
+        return FileResponse(
+            path=output_path,
+            media_type="application/pdf",
+            filename=_import_download_filename(payload.category, payload.data),
+            headers={"X-Resume-Page-Count": str(verification["page_count"])},
+            background=BackgroundTask(_cleanup_file, output_path),
+        )
+    except Exception as exc:
+        _cleanup_file(output_path)
+        logger.error("Resume import PDF generation failed (%s)", type(exc).__name__)
+        error_text = str(exc).lower()
+        if (
+            "executable doesn't exist" in error_text
+            or "no module named 'playwright'" in error_text
+            or "no module named \"playwright\"" in error_text
+        ):
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "PDF export needs Playwright and its Chromium browser. "
+                    "Install the project requirements, run `python -m playwright install chromium` "
+                    "with the same Python environment used by the backend, then restart it."
+                ),
+            ) from exc
+        raise HTTPException(
+            status_code=500,
+            detail="The resume PDF could not be generated. Please try again.",
+        ) from exc
 
 
 @app.post("/api/validate")

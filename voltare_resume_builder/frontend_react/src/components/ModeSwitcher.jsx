@@ -99,7 +99,11 @@ export default function ModeSwitcher({ onSelectMode }) {
           </div>
         </button>
 
-        <article className="mode-card mode-card-upload" aria-label="Upload the Resume, coming soon">
+        <button
+          type="button"
+          className="mode-card mode-card-upload"
+          disabled
+        >
           <div className="mode-card-header">
             <span className="mode-title">📤 Upload the Resume</span>
             <span className="mode-badge badge-upload">Coming Soon</span>
@@ -107,21 +111,17 @@ export default function ModeSwitcher({ onSelectMode }) {
           <div className="mode-card-content">
             <div className="mode-card-copy">
               <p className="mode-desc">
-                Resume import is planned. When available, this option will help you start with the information in an existing resume.
-              </p>
-              <p className="mode-card-audience">
-                <strong>Status:</strong> preview only; this option is not active yet.
+                Resume upload is not available yet. This option is currently locked.
               </p>
             </div>
             <div className="mode-card-highlights">
-              <span className="mode-highlights-label">Planned experience</span>
+              <span className="mode-highlights-label">Coming soon</span>
               <div className="mode-features-row">
-                <span className="mode-pill">📄 Start from an existing resume</span>
-                <span className="mode-pill">✨ Coming soon</span>
+                <span className="mode-pill">🔒 Not available yet</span>
               </div>
             </div>
           </div>
-        </article>
+        </button>
       </div>
     </div>
   );

@@ -104,11 +104,15 @@ def render_flexible_html(data: Dict[str, Any], watermark_base64: str = "", layou
         link = _escape(proj.get("link", ""))
         link_html = f"<div class='link'><a href='https://{link.replace('https://', '')}' target='_blank'>{link}</a></div>" if link else ""
 
-        bullets = []
-        if proj.get("bullet_1"):
-            bullets.append(f"<li>{_escape(proj.get('bullet_1'))}</li>")
-        if proj.get("bullet_2"):
-            bullets.append(f"<li>{_escape(proj.get('bullet_2'))}</li>")
+        project_bullets = proj.get("bullets") or [
+            proj.get("bullet_1", ""),
+            proj.get("bullet_2", ""),
+        ]
+        bullets = [
+            f"<li>{_escape(bullet)}</li>"
+            for bullet in project_bullets
+            if bullet
+        ]
 
         project_blocks.append(f"""
         <div class="item">
@@ -141,13 +145,16 @@ def render_flexible_html(data: Dict[str, Any], watermark_base64: str = "", layou
         end_d = _escape(exp.get("end_date", ""))
         dates = f"{start_d} – {end_d}" if start_d or end_d else ""
 
-        bullets = []
-        if exp.get("bullet_1"):
-            bullets.append(f"<li>{_escape(exp.get('bullet_1'))}</li>")
-        if exp.get("bullet_2"):
-            bullets.append(f"<li>{_escape(exp.get('bullet_2'))}</li>")
-        if exp.get("bullet_3"):
-            bullets.append(f"<li>{_escape(exp.get('bullet_3'))}</li>")
+        experience_bullets = exp.get("bullets") or [
+            exp.get("bullet_1", ""),
+            exp.get("bullet_2", ""),
+            exp.get("bullet_3", ""),
+        ]
+        bullets = [
+            f"<li>{_escape(bullet)}</li>"
+            for bullet in experience_bullets
+            if bullet
+        ]
 
         exp_blocks.append(f"""
         <div class="item">

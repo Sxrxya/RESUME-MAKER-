@@ -234,10 +234,17 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
         additional = _escape_html(res.get("additional_info", ""))
         start = _escape_html(res.get("start_date", ""))
         end = _escape_html(res.get("end_date", ""))
-        b1 = _escape_html(res.get("bullet_1", ""))
-        b2 = _escape_html(res.get("bullet_2", ""))
+        raw_bullets = res.get("bullets") or [
+            res.get("bullet_1", ""),
+            res.get("bullet_2", ""),
+        ]
+        bullets = [
+            _escape_html(bullet)
+            for bullet in raw_bullets
+            if bullet
+        ]
 
-        if not title and not org and not b1 and not b2:
+        if not title and not org and not bullets:
             continue
 
         dates = f"{start} – {end}" if start or end else ""
@@ -255,8 +262,7 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
                 <span class="entry-right"><strong>{dates}</strong></span>
             </div>
             {f'<div class="additional-info"><em>{additional}</em></div>' if additional else ''}
-            {f'<div class="bullet">● {b1}</div>' if b1 else ''}
-            {f'<div class="bullet">● {b2}</div>' if b2 else ''}
+            {''.join(f'<div class="bullet">● {bullet}</div>' for bullet in bullets)}
         </div>'''
 
     # Build experience HTML (skip empty entries)
