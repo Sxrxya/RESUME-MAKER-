@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import ResumeBuilder from './pages/ResumeBuilder';
+import ResumeHome from './pages/ResumeHome';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 
@@ -29,8 +30,13 @@ export default function App() {
     <BrowserRouter>
       <HashRedirect />
       <Routes>
-        {/* Main Resume Builder Route */}
-        <Route path="/" element={<ResumeBuilder />} />
+        {/* Format selection landing page */}
+        <Route path="/" element={<ResumeHome />} />
+
+        {/* Resume builders */}
+        <Route path="/builder/strict" element={<ResumeBuilder initialMode="standard" />} />
+        <Route path="/builder/technical" element={<ResumeBuilder initialMode="flexible" />} />
+        <Route path="/builder/non-technical" element={<ResumeBuilder initialMode="non_technical" />} />
 
         {/* Dedicated Admin Login Routes */}
         <Route path="/admin" element={<AdminLogin />} />

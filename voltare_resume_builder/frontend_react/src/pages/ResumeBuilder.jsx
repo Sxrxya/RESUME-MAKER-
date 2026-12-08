@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import Tabs from '../components/Tabs';
@@ -11,7 +12,6 @@ import ProfessionalExperience from '../components/form/ProfessionalExperience';
 import AchievementsLeadership from '../components/form/AchievementsLeadership';
 import ValidationExport from '../components/ValidationExport';
 import LiveResumePreview from '../components/LiveResumePreview';
-import ModeSwitcher from '../components/ModeSwitcher';
 import FlexiblePersonalInfo from '../components/flexible_form/FlexiblePersonalInfo';
 import FlexibleSummary from '../components/flexible_form/FlexibleSummary';
 import FlexibleEducation from '../components/flexible_form/FlexibleEducation';
@@ -43,7 +43,6 @@ import {
 } from '../utils/contactValidation';
 
 const STORAGE_KEYS = {
-  mode: 'voltare_mode_v1',
   standard: 'voltare_standard_v1',
   tech: 'voltare_tech_v1',
   nontech: 'voltare_nontech_v1',
@@ -60,17 +59,9 @@ function loadSavedState(key, fallback) {
   }
 }
 
-function loadSavedMode() {
-  try {
-    const m = localStorage.getItem(STORAGE_KEYS.mode);
-    return m === 'standard' || m === 'flexible' || m === 'non_technical' ? m : 'standard';
-  } catch {
-    return 'standard';
-  }
-}
-
-export default function ResumeBuilder() {
-  const [resumeMode, setResumeMode] = useState(loadSavedMode); // 'standard' | 'flexible' | 'non_technical'
+export default function ResumeBuilder({ initialMode }) {
+  const navigate = useNavigate();
+  const resumeMode = initialMode;
   const [formData, setFormData] = useState(() => loadSavedState(STORAGE_KEYS.standard, () => ({ ...EMPTY_FORM_DATA })));
   const [technicalData, setTechnicalData] = useState(() => loadSavedState(STORAGE_KEYS.tech, () => ({ ...SAMPLE_FLEXIBLE_DATA })));
   const [nonTechData, setNonTechData] = useState(() => loadSavedState(STORAGE_KEYS.nontech, () => ({ ...SAMPLE_NON_TECH_DATA })));
@@ -85,10 +76,7 @@ export default function ResumeBuilder() {
   const [watermarkBase64, setWatermarkBase64] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Persist all 3 modes & active mode to localStorage on every change
-  useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEYS.mode, resumeMode); } catch { }
-  }, [resumeMode]);
+  // Persist all three resume drafts locally.
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEYS.standard, JSON.stringify(formData)); } catch { }
   }, [formData]);
@@ -511,18 +499,6 @@ export default function ResumeBuilder() {
     }
   };
 
-  const handleModeChange = (newMode) => {
-    if (newMode === resumeMode) return;
-    setResumeMode(newMode);
-    if (newMode === 'flexible') {
-      setToastMessage("⚡ Switched to Voltare Technical Resume (Engineering, Tech Stack & GitHub)");
-    } else if (newMode === 'non_technical') {
-      setToastMessage("💼 Switched to Voltare Non-Technical Resume (Business, Finance, Ops & Strategy)");
-    } else {
-      setToastMessage("📄 Switched to Standard Voltare Resume Format (Official Strict Template)");
-    }
-  };
-
   return (
     <div className="app-container">
       {/* Friendly Toast Notification */}
@@ -531,8 +507,13 @@ export default function ResumeBuilder() {
       {/* Top Header */}
       <Header />
 
-      {/* Top Mode Selector: Standard vs Flexible */}
-      <ModeSwitcher currentMode={resumeMode} onSelectMode={handleModeChange} />
+      <button
+        type="button"
+        className="back-to-formats-btn"
+        onClick={() => navigate('/')}
+      >
+        ← Back to formats
+      </button>
 
       {/* Mobile/Tablet View Switcher */}
       <div className="mobile-view-switcher">

@@ -42,6 +42,16 @@ html, body {
   box-sizing: border-box;
 }
 
+.resume-home {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.resume-home main {
+  flex: 1;
+}
+
 @media (min-width: 768px) {
   .app-container {
     padding: 0 24px 50px 24px;
@@ -208,6 +218,32 @@ h3 {
 
 .form-actions-row button {
   flex: 1;
+}
+
+.back-to-formats-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 9px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-primary);
+  font: 700 14px var(--font-sc);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.back-to-formats-btn:hover {
+  background: var(--color-tab-bg);
+  border-color: var(--color-primary);
+  transform: translateX(-2px);
+}
+
+.back-to-formats-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* Voltare Buttons */
@@ -1068,24 +1104,22 @@ h3 {
 
 .mode-cards-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-}
-
-@media (min-width: 768px) {
-  .mode-cards-grid {
-    grid-template-columns: 1fr 1fr;
-  }
+  grid-auto-rows: minmax(190px, auto);
 }
 
 .mode-card {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 220px;
   text-align: left;
   background: var(--color-bg);
   border: 2px solid var(--color-border);
   border-radius: 6px;
-  padding: 14px 16px;
+  padding: 22px 24px;
   cursor: pointer;
   transition: all 0.2s ease-in-out;
   position: relative;
@@ -1096,6 +1130,18 @@ h3 {
   border-color: #b09a93;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.mode-card-upload {
+  cursor: default;
+  border-style: dashed;
+  background: #fcfaf8;
+}
+
+.mode-card-upload:hover {
+  border-color: var(--color-primary);
+  transform: none;
+  box-shadow: 0 4px 12px rgba(125, 17, 40, 0.08);
 }
 
 .mode-card.selected {
@@ -1109,11 +1155,11 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 6px;
+  margin-bottom: 16px;
 }
 
 .mode-title {
-  font-size: 16px;
+  font-size: clamp(20px, 2vw, 24px);
   font-weight: 700;
   color: var(--color-text);
 }
@@ -1123,13 +1169,19 @@ h3 {
 }
 
 .mode-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border-radius: 12px;
   white-space: nowrap;
+}
+
+.badge-upload {
+  background: #f1eae5;
+  color: var(--color-muted);
+  border: 1px solid var(--color-border);
 }
 
 .badge-standard {
@@ -1145,26 +1197,80 @@ h3 {
 }
 
 .mode-desc {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--color-muted);
   margin-bottom: 10px;
-  flex-grow: 1;
+}
+
+.mode-card-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  gap: 32px;
+  align-items: center;
+  flex: 1;
+}
+
+.mode-card-audience {
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.mode-card-audience strong {
+  color: var(--color-primary);
+}
+
+.mode-card-highlights {
+  border-left: 1px solid var(--color-border);
+  padding-left: 24px;
+}
+
+.mode-highlights-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
 
 .mode-features-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .mode-pill {
-  font-size: 11px;
+  font-size: 13px;
   background: #ffffff;
   border: 1px solid var(--color-border);
-  padding: 2px 7px;
+  padding: 5px 9px;
   border-radius: 4px;
   color: var(--color-text);
+}
+
+@media (max-width: 640px) {
+  .mode-card {
+    padding: 18px;
+  }
+
+  .mode-card-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .mode-card-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .mode-card-highlights {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+    padding: 14px 0 0;
+  }
 }
 
 .mode-card.selected .mode-pill {
