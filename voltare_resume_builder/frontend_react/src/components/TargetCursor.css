@@ -1,0 +1,36 @@
+.target-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  color: var(--target-cursor-color, #fff);
+}
+
+.target-cursor__corner,
+.target-cursor__dot,
+.target-cursor__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.target-cursor__corner {
+  border-style: solid;
+  border-color: var(--target-cursor-color, #fff);
+  will-change: transform;
+}
+
+.target-cursor__dot {
+  border-radius: 50%;
+  background: var(--target-cursor-color, #fff);
+  will-change: transform;
+}
+
+.target-cursor__label {
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--target-cursor-color, #fff);
+  color: #302725;
+  font: 600 11px/1.2 sans-serif;
+  white-space: nowrap;
+}

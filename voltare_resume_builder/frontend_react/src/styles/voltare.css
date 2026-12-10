@@ -450,6 +450,90 @@ h3 {
   border-bottom: 2px solid var(--color-primary);
 }
 
+.form-step-heading {
+  margin: 8px 0 18px;
+}
+
+.form-step-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-step-progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.form-step-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 0.3s ease;
+}
+
+.form-step-panel {
+  animation: form-step-enter 0.32s ease both;
+}
+
+@keyframes form-step-enter {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.form-step-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.form-step-navigation .voltare-btn {
+  flex: 0 1 auto;
+}
+
+.form-step-finish {
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .form-step-navigation {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .form-step-navigation .voltare-btn {
+    width: 100%;
+  }
+
+  .form-step-finish {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-step-panel {
+    animation: none;
+  }
+}
+
 .tab-complete-check {
   display: inline-flex;
   align-items: center;
@@ -1126,6 +1210,14 @@ h3 {
   font-family: inherit;
 }
 
+.mode-card-hidden {
+  display: none;
+}
+
+.mode-card-strict {
+  min-height: 180px;
+}
+
 .mode-card:hover {
   border-color: #b09a93;
   transform: translateY(-1px);
@@ -1246,11 +1338,11 @@ h3 {
 
 .mode-pill {
   font-size: 13px;
-  background: #ffffff;
-  border: 1px solid var(--color-border);
+  background: #7d1128;
+  border: 1px solid #7d1128;
   padding: 5px 9px;
   border-radius: 4px;
-  color: var(--color-text);
+  color: #ffffff;
 }
 
 .mode-card:focus-visible {
@@ -1610,8 +1702,579 @@ h3 {
 }
 
 .mode-card.selected .mode-pill {
-  border-color: var(--color-border-input);
-  background: #fbf9f7;
+  border-color: #7d1128;
+  background: #7d1128;
+  color: #ffffff;
+}
+
+/* Resume format landing page */
+.resume-home {
+  --font-serif: 'Cormorant SC', 'Cormorant Garamond', 'Georgia', serif;
+  --font-sc: 'Cormorant SC', 'Cormorant Garamond', 'Georgia', serif;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 0 clamp(16px, 2.5vw, 36px) 16px;
+  overflow: hidden;
+  background: #F7F3EF;
+  font-family: var(--font-sc);
+}
+
+.resume-home > .resume-home-background {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100svh;
+  z-index: 0;
+}
+
+.resume-home > .voltare-header,
+.resume-home > .resume-home-main,
+.resume-home > .resume-home-benefits,
+.resume-home > .voltare-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.resume-home .voltare-header {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding: 18px 0 0;
+}
+
+.resume-home .voltare-header-logo-full {
+  max-height: clamp(48px, 6vw, 68px);
+  margin-bottom: 2px;
+}
+
+.resume-home .voltare-header .subtitle {
+  letter-spacing: 2px;
+  font-size: clamp(13px, 1.5vw, 15px) !important;
+}
+
+.resume-home-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(20px, 3.8vh, 36px) 0 clamp(18px, 3vh, 28px);
+  gap: clamp(20px, 3vh, 30px);
+}
+
+.resume-home-benefits {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(42px, 7vh, 68px) 0 clamp(56px, 8vh, 80px);
+}
+
+.resume-home-benefits-heading {
+  max-width: 680px;
+  margin: 0 auto clamp(24px, 4vw, 38px);
+  text-align: center;
+}
+
+.resume-home-benefits-heading .resume-home-eyebrow {
+  margin-bottom: 8px;
+}
+
+.resume-home-benefits-heading h2 {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.8vw, 40px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.resume-home-benefits-heading p {
+  margin: 12px auto 0;
+  color: var(--color-muted);
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: clamp(17px, 1.7vw, 19px);
+  line-height: 1.6;
+}
+
+.resume-home-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+}
+
+.resume-home-benefit {
+  min-width: 0;
+  padding: clamp(20px, 2.5vw, 28px);
+  border: 1px solid rgba(125, 17, 40, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 10px 28px rgba(66, 35, 29, 0.07);
+  backdrop-filter: blur(5px);
+}
+
+.resume-home-benefit-number {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  font-family: var(--font-sc);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.resume-home-benefit h3 {
+  margin: 0 0 10px;
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.1vw, 26px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.resume-home-benefit p {
+  margin: 0;
+  color: var(--color-muted);
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.resume-home-intro {
+  max-width: 1000px;
+  margin: 0 auto;
+  text-align: center;
+  animation: resume-home-rise 0.65s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.resume-home-eyebrow {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--color-primary);
+  font-family: var(--font-sc);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+}
+
+.resume-home-intro h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 5vw, 54px);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.08;
+}
+
+.resume-home-intro p {
+  max-width: none;
+  margin: 14px auto 0;
+  color: var(--color-muted);
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: clamp(17px, 1.8vw, 20px);
+  line-height: 1.6;
+}
+
+@media (min-width: 680px) {
+  .resume-home-intro p {
+    white-space: nowrap;
+  }
+}
+
+.resume-home .mode-switcher-container {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: resume-home-rise 0.72s 0.08s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.resume-home .mode-switcher-label {
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  color: var(--color-muted);
+  font-size: 14px;
+  letter-spacing: 1.8px;
+}
+
+.resume-home .mode-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid rgba(125, 17, 40, 0.22);
+  border-radius: 50%;
+  color: var(--color-primary);
+  font-family: var(--font-sc);
+  font-size: 12px;
+}
+
+.resume-home .mode-cards-grid {
+  grid-auto-rows: auto;
+  gap: 0;
+}
+
+.resume-home .mode-card.mode-card-strict {
+  position: relative;
+  overflow: hidden;
+  min-height: 180px;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid rgba(125, 17, 40, 0.17);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff 0%, #fbf7f3 100%);
+  box-shadow: 0 14px 42px rgba(66, 35, 29, 0.09);
+  transition:
+    transform 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.resume-home .mode-card.mode-card-strict::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #7d1128, #b45b69 72%, #d2a27d);
+  content: "";
+}
+
+.resume-home .mode-card.mode-card-strict:hover {
+  transform: translateY(-4px);
+  border-color: rgba(125, 17, 40, 0.42);
+  box-shadow: 0 22px 54px rgba(66, 35, 29, 0.15);
+}
+
+.resume-home .mode-card.mode-card-strict:active {
+  transform: translateY(-1px);
+}
+
+.resume-home .mode-card.mode-card-strict:focus-visible {
+  outline: 3px solid rgba(125, 17, 40, 0.35);
+  outline-offset: 4px;
+}
+
+.mode-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mode-card-mark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(125, 17, 40, 0.15);
+  border-radius: 12px;
+  background: rgba(125, 17, 40, 0.06);
+  color: var(--color-primary);
+  font-family: var(--font-sc);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.mode-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.resume-home .mode-card-eyebrow {
+  color: var(--color-muted);
+  font-family: var(--font-sc);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.resume-home .mode-title {
+  color: var(--color-text);
+  font-size: clamp(24px, 2.6vw, 30px);
+  line-height: 1.15;
+}
+
+.resume-home .mode-card-header {
+  align-items: center;
+  margin-bottom: 26px;
+}
+
+.resume-home .mode-badge {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-color: rgba(125, 17, 40, 0.18);
+  background: #f8ecee;
+  color: var(--color-primary);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.resume-home .mode-card-content {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  align-items: stretch;
+  gap: clamp(24px, 4vw, 46px);
+}
+
+.resume-home .mode-desc {
+  margin-bottom: 14px;
+  color: #584b47;
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: 19px;
+  line-height: 1.65;
+}
+
+.resume-home .mode-card-audience {
+  color: var(--color-muted);
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.resume-home .mode-card-audience strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--color-primary);
+  font-family: var(--font-sc);
+  font-size: 13px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.resume-home .mode-card-highlights {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 0 20px clamp(20px, 3vw, 34px);
+  border-left: 1px solid rgba(125, 17, 40, 0.14);
+  border-radius: 0;
+  background: transparent;
+}
+
+.resume-home .mode-highlights-label {
+  margin-bottom: 12px;
+  color: var(--color-muted);
+  font-size: 13px;
+  letter-spacing: 1.5px;
+}
+
+.resume-home .mode-features-row {
+  gap: 9px;
+}
+
+.resume-home .mode-pill {
+  padding: 8px 14px;
+  border-color: #7d1128;
+  border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(125, 17, 40, 0.12);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.mode-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(125, 17, 40, 0.12);
+}
+
+.mode-card-footer-note {
+  color: var(--color-muted);
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: 14px;
+  letter-spacing: 0.15px;
+}
+
+.mode-card-cta {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: var(--color-primary);
+  box-shadow: 0 5px 13px rgba(125, 17, 40, 0.18);
+  color: #fff;
+  font-family: var(--font-sc);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.resume-home .mode-card-strict:hover .mode-card-cta {
+  background: var(--color-primary-hover);
+  box-shadow: 0 7px 18px rgba(125, 17, 40, 0.26);
+}
+
+.mode-card-cta-arrow {
+  display: inline-block;
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.resume-home .mode-card-strict:hover .mode-card-cta-arrow {
+  transform: translateX(3px);
+}
+
+.resume-home .voltare-footer {
+  margin-top: auto;
+  animation: resume-home-rise 0.68s 0.16s ease both;
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: 14px;
+}
+
+@keyframes resume-home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 860px) {
+  .resume-home .mode-card-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .resume-home .mode-card-highlights {
+    padding: 17px 0 0;
+    border-top: 1px solid rgba(125, 17, 40, 0.14);
+    border-left: 0;
+  }
+
+  .resume-home-benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .resume-home {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .resume-home .voltare-header {
+    padding-top: 14px;
+  }
+
+  .resume-home-main {
+    justify-content: flex-start;
+    padding-top: 30px;
+    padding-bottom: 26px;
+    gap: 26px;
+  }
+
+  .resume-home-intro h1 {
+    font-size: clamp(30px, 8vw, 42px);
+  }
+
+  .resume-home-intro p {
+    max-width: 430px;
+    margin-top: 10px;
+    font-size: 17px;
+  }
+
+  .resume-home .mode-switcher-label {
+    margin-bottom: 12px;
+  }
+
+  .resume-home .mode-card.mode-card-strict {
+    min-height: 0;
+    padding: 23px 20px 20px;
+    border-radius: 11px;
+  }
+
+  .resume-home .mode-card-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .mode-card-identity {
+    gap: 11px;
+  }
+
+  .mode-card-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 20px;
+  }
+
+  .resume-home .mode-title {
+    font-size: 24px;
+  }
+
+  .resume-home-benefits {
+    padding-top: 42px;
+    padding-bottom: 52px;
+  }
+
+  .resume-home-benefits-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resume-home-benefit {
+    padding: 22px;
+  }
+
+  .resume-home .mode-desc {
+    font-size: 17px;
+  }
+
+  .mode-card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 21px;
+    padding-top: 16px;
+  }
+
+  .mode-card-cta {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume-home .resume-home-intro,
+  .resume-home .mode-switcher-container,
+  .resume-home .voltare-footer {
+    animation: none;
+  }
+
+  .resume-home .mode-card.mode-card-strict,
+  .resume-home .mode-card-cta,
+  .mode-card-cta-arrow {
+    transition: none;
+  }
 }
 
 /* Page Budget & Capacity Bar */

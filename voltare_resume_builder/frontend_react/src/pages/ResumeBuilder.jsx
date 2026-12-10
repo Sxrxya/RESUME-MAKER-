@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import Tabs from '../components/Tabs';
 import Toast from '../components/Toast';
 import PersonalInfo from '../components/form/PersonalInfo';
 import ProfessionalSummary from '../components/form/ProfessionalSummary';
@@ -228,6 +227,18 @@ export default function ResumeBuilder({ initialMode }) {
     { id: 'experience', label: '💼 Experience', completed: sectionStatus.experience },
     { id: 'achievements', label: '🏆 Achievements', completed: sectionStatus.achievements },
   ];
+  const activeStandardIndex = formTabs.findIndex((tab) => tab.id === activeTab);
+  const activeFlexibleIndex = flexibleTabs.findIndex((tab) => tab.id === activeFlexTab);
+  const flexibleSectionNames = {
+    personal: 'Personal Information',
+    summary: 'Professional Summary',
+    education: 'Education',
+    projects: isNonTech ? 'Projects & Activities' : 'Projects',
+    skills: 'Skills',
+    experience: 'Experience',
+    certifications: 'Certifications',
+    custom: 'Custom Section',
+  };
 
   // Fetch initial config and watermark from backend if available
   useEffect(() => {
@@ -263,25 +274,6 @@ export default function ResumeBuilder({ initialMode }) {
     if (hasStandardContent() && !window.confirm("Replace your current Standard form entries with the Full Sample?")) return;
     setFormData({ ...SAMPLE_CANDIDATE_DATA });
     setToastMessage("📋 Loaded official template data successfully!");
-  };
-
-  // Keep candidate's entered information and fill in all remaining empty sections with official template data
-  const handleFillRemainingWithTemplate = () => {
-    setFormData((prev) => {
-      const merged = { ...SAMPLE_CANDIDATE_DATA };
-      // Preserve any non-empty fields user already filled
-      Object.keys(prev).forEach((key) => {
-        if (prev[key] && String(prev[key]).trim() !== '') {
-          merged[key] = prev[key];
-        }
-      });
-      // If user typed personal details but phone was left blank, provide a clean default
-      if (!merged.phone || !merged.phone.trim()) {
-        merged.phone = "+91 98765 43210";
-      }
-      return merged;
-    });
-    setToastMessage("🪄 Kept your info & filled remaining sections with official Voltare template!");
   };
 
   // Clear form
@@ -547,15 +539,6 @@ export default function ResumeBuilder({ initialMode }) {
                 <button
                   type="button"
                   className="voltare-btn"
-                  style={{ backgroundColor: '#2a6f97', flex: '1 1 200px' }}
-                  onClick={handleFillRemainingWithTemplate}
-                  title="Preserves what you typed (name, contacts) and fills empty sections with template data so your resume looks full immediately"
-                >
-                  🪄 Keep My Info & Fill Rest
-                </button>
-                <button
-                  type="button"
-                  className="voltare-btn"
                   style={{ flex: '1 1 180px' }}
                   onClick={handleLoadOfficialData}
                 >
@@ -576,42 +559,76 @@ export default function ResumeBuilder({ initialMode }) {
                 <span style={{ color: '#e63946' }}>🔴</span>. Character limits ensure clean single-page formatting.
               </div>
 
-              {/* Form Tabs with completion checkmarks */}
-              <Tabs
-                tabs={formTabs}
-                activeTab={activeTab}
-                onChange={setActiveTab}
-              />
+              <div className="form-step-heading" aria-live="polite">
+                <div className="form-step-meta">
+                  <span>Step {activeStandardIndex + 1} of {formTabs.length}</span>
+                  <span>{sectionStatus[activeTab] ? 'Completed' : 'In progress'}</span>
+                </div>
+                <div
+                  className="form-step-progress"
+                  role="progressbar"
+                  aria-label="Resume form progress"
+                  aria-valuemin={0}
+                  aria-valuemax={formTabs.length}
+                  aria-valuenow={activeStandardIndex + 1}
+                >
+                  <span style={{ width: `${((activeStandardIndex + 1) / formTabs.length) * 100}%` }} />
+                </div>
+              </div>
 
-              {/* Form Tab Panels */}
-              {activeTab === 'personal' && (
-                <PersonalInfo data={formData} onChange={handleFieldChange} />
-              )}
-              {activeTab === 'summary' && (
-                <ProfessionalSummary data={formData} onChange={handleFieldChange} />
-              )}
-              {activeTab === 'education' && (
-                <Education data={formData} onChange={handleFieldChange} />
-              )}
-              {activeTab === 'research' && (
-                <ResearchProjects data={formData} onChange={handleFieldChange} />
-              )}
-              {activeTab === 'experience' && (
-                <ProfessionalExperience data={formData} onChange={handleFieldChange} />
-              )}
-              {activeTab === 'achievements' && (
-                <AchievementsLeadership data={formData} onChange={handleFieldChange} />
-              )}
+              <div key={activeTab} className="form-step-panel">
+                {activeTab === 'personal' && (
+                  <PersonalInfo data={formData} onChange={handleFieldChange} />
+                )}
+                {activeTab === 'summary' && (
+                  <ProfessionalSummary data={formData} onChange={handleFieldChange} />
+                )}
+                {activeTab === 'education' && (
+                  <Education data={formData} onChange={handleFieldChange} />
+                )}
+                {activeTab === 'research' && (
+                  <ResearchProjects data={formData} onChange={handleFieldChange} />
+                )}
+                {activeTab === 'experience' && (
+                  <ProfessionalExperience data={formData} onChange={handleFieldChange} />
+                )}
+                {activeTab === 'achievements' && (
+                  <AchievementsLeadership data={formData} onChange={handleFieldChange} />
+                )}
+              </div>
 
-              {/* Friendly Progress & Export Section */}
-              <ValidationExport
-                formData={formData}
-                sectionStatus={sectionStatus}
-                onNavigateTab={setActiveTab}
-                onDownloadHtml={handleDownloadHtml}
-                layoutOverridesRef={standardLayoutRef}
-                isOverflowing={isStandardOverflowing}
-              />
+              <div className="form-step-navigation">
+                <button
+                  type="button"
+                  className="voltare-btn secondary"
+                  disabled={activeStandardIndex === 0}
+                  onClick={() => setActiveTab(formTabs[activeStandardIndex - 1].id)}
+                >
+                  ← Previous
+                </button>
+                {activeStandardIndex < formTabs.length - 1 ? (
+                  <button
+                    type="button"
+                    className="voltare-btn"
+                    onClick={() => setActiveTab(formTabs[activeStandardIndex + 1].id)}
+                  >
+                    Continue to {sectionNames[formTabs[activeStandardIndex + 1].id]} →
+                  </button>
+                ) : (
+                  <span className="form-step-finish">Last section — review and export below.</span>
+                )}
+              </div>
+
+              {activeStandardIndex === formTabs.length - 1 && (
+                <ValidationExport
+                  formData={formData}
+                  sectionStatus={sectionStatus}
+                  onNavigateTab={setActiveTab}
+                  onDownloadHtml={handleDownloadHtml}
+                  layoutOverridesRef={standardLayoutRef}
+                  isOverflowing={isStandardOverflowing}
+                />
+              )}
             </>
           ) : (
             /* FLEXIBLE MODE FORM */
@@ -677,74 +694,108 @@ export default function ResumeBuilder({ initialMode }) {
                 Modular layout. Professional Summary requires <strong>150+ chars</strong>. Freshers can leave Experience at 0 without penalty.
               </div>
 
-              {/* Flexible Form Tabs */}
-              <Tabs
-                tabs={flexibleTabs}
-                activeTab={activeFlexTab}
-                onChange={setActiveFlexTab}
-              />
+              <div className="form-step-heading" aria-live="polite">
+                <div className="form-step-meta">
+                  <span>Step {activeFlexibleIndex + 1} of {flexibleTabs.length}</span>
+                  <span>{flexSectionStatus[activeFlexTab] ? 'Completed' : 'In progress'}</span>
+                </div>
+                <div
+                  className="form-step-progress"
+                  role="progressbar"
+                  aria-label="Resume form progress"
+                  aria-valuemin={0}
+                  aria-valuemax={flexibleTabs.length}
+                  aria-valuenow={activeFlexibleIndex + 1}
+                >
+                  <span style={{ width: `${((activeFlexibleIndex + 1) / flexibleTabs.length) * 100}%` }} />
+                </div>
+              </div>
 
-              {/* Flexible Tab Panels */}
-              {activeFlexTab === 'personal' && (
-                <FlexiblePersonalInfo
-                  personal={flexibleData.personal}
-                  onChange={(val) => handleFlexibleSectionChange('personal', val)}
-                />
-              )}
-              {activeFlexTab === 'summary' && (
-                <FlexibleSummary
-                  summary={flexibleData.summary}
-                  onChange={(val) => handleFlexibleSectionChange('summary', val)}
-                />
-              )}
-              {activeFlexTab === 'education' && (
-                <FlexibleEducation
-                  education={flexibleData.education}
-                  onChange={(val) => handleFlexibleSectionChange('education', val)}
-                />
-              )}
-              {activeFlexTab === 'projects' && (
-                <FlexibleProjects
-                  projects={flexibleData.projects}
-                  isNonTechnical={resumeMode === 'non_technical'}
-                  onChange={(val) => handleFlexibleSectionChange('projects', val)}
-                />
-              )}
-              {activeFlexTab === 'skills' && (
-                <FlexibleSkills
-                  skills={flexibleData.skills}
-                  isNonTechnical={resumeMode === 'non_technical'}
-                  onChange={(val) => handleFlexibleSectionChange('skills', val)}
-                />
-              )}
-              {activeFlexTab === 'experience' && (
-                <FlexibleExperience
-                  experience={flexibleData.experience}
-                  onChange={(val) => handleFlexibleSectionChange('experience', val)}
-                />
-              )}
-              {activeFlexTab === 'certifications' && (
-                <FlexibleCertifications
-                  certifications={flexibleData.certifications}
-                  onChange={(val) => handleFlexibleSectionChange('certifications', val)}
-                />
-              )}
-              {activeFlexTab === 'custom' && (
-                <FlexibleCustomSection
-                  customSection={flexibleData.custom_section}
-                  onChange={(val) => handleFlexibleSectionChange('custom_section', val)}
-                />
-              )}
+              <div key={activeFlexTab} className="form-step-panel">
+                {activeFlexTab === 'personal' && (
+                  <FlexiblePersonalInfo
+                    personal={flexibleData.personal}
+                    onChange={(val) => handleFlexibleSectionChange('personal', val)}
+                  />
+                )}
+                {activeFlexTab === 'summary' && (
+                  <FlexibleSummary
+                    summary={flexibleData.summary}
+                    onChange={(val) => handleFlexibleSectionChange('summary', val)}
+                  />
+                )}
+                {activeFlexTab === 'education' && (
+                  <FlexibleEducation
+                    education={flexibleData.education}
+                    onChange={(val) => handleFlexibleSectionChange('education', val)}
+                  />
+                )}
+                {activeFlexTab === 'projects' && (
+                  <FlexibleProjects
+                    projects={flexibleData.projects}
+                    isNonTechnical={resumeMode === 'non_technical'}
+                    onChange={(val) => handleFlexibleSectionChange('projects', val)}
+                  />
+                )}
+                {activeFlexTab === 'skills' && (
+                  <FlexibleSkills
+                    skills={flexibleData.skills}
+                    isNonTechnical={resumeMode === 'non_technical'}
+                    onChange={(val) => handleFlexibleSectionChange('skills', val)}
+                  />
+                )}
+                {activeFlexTab === 'experience' && (
+                  <FlexibleExperience
+                    experience={flexibleData.experience}
+                    onChange={(val) => handleFlexibleSectionChange('experience', val)}
+                  />
+                )}
+                {activeFlexTab === 'certifications' && (
+                  <FlexibleCertifications
+                    certifications={flexibleData.certifications}
+                    onChange={(val) => handleFlexibleSectionChange('certifications', val)}
+                  />
+                )}
+                {activeFlexTab === 'custom' && (
+                  <FlexibleCustomSection
+                    customSection={flexibleData.custom_section}
+                    onChange={(val) => handleFlexibleSectionChange('custom_section', val)}
+                  />
+                )}
+              </div>
 
-              {/* Flexible Progress & Export Panel */}
-              <FlexibleExportPanel
-                validation={flexibleValidation}
-                sectionStatus={flexSectionStatus}
-                onNavigateTab={setActiveFlexTab}
-                onDownloadPdf={handleDownloadFlexiblePdf}
-                isGeneratingPdf={isGeneratingFlexiblePdf}
-                isOverflowing={isFlexibleOverflowing}
-              />
+              <div className="form-step-navigation">
+                <button
+                  type="button"
+                  className="voltare-btn secondary"
+                  disabled={activeFlexibleIndex === 0}
+                  onClick={() => setActiveFlexTab(flexibleTabs[activeFlexibleIndex - 1].id)}
+                >
+                  ← Previous
+                </button>
+                {activeFlexibleIndex < flexibleTabs.length - 1 ? (
+                  <button
+                    type="button"
+                    className="voltare-btn"
+                    onClick={() => setActiveFlexTab(flexibleTabs[activeFlexibleIndex + 1].id)}
+                  >
+                    Continue to {flexibleSectionNames[flexibleTabs[activeFlexibleIndex + 1].id]} →
+                  </button>
+                ) : (
+                  <span className="form-step-finish">Last section — review and export below.</span>
+                )}
+              </div>
+
+              {activeFlexibleIndex === flexibleTabs.length - 1 && (
+                <FlexibleExportPanel
+                  validation={flexibleValidation}
+                  sectionStatus={flexSectionStatus}
+                  onNavigateTab={setActiveFlexTab}
+                  onDownloadPdf={handleDownloadFlexiblePdf}
+                  isGeneratingPdf={isGeneratingFlexiblePdf}
+                  isOverflowing={isFlexibleOverflowing}
+                />
+              )}
             </>
           )}
         </section>

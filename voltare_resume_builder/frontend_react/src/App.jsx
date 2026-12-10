@@ -4,6 +4,9 @@ import ResumeBuilder from './pages/ResumeBuilder';
 import ResumeHome from './pages/ResumeHome';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
+import TargetCursor from './components/TargetCursor';
+
+const TARGET_CURSOR_ENABLED = false;
 
 /**
  * HashRedirect Component
@@ -29,6 +32,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <HashRedirect />
+      {TARGET_CURSOR_ENABLED && (
+        <TargetCursor targetSelector="button, a, input, textarea, select, [role='tab'], [role='button']" />
+      )}
       <Routes>
         {/* Format selection landing page */}
         <Route path="/" element={<ResumeHome />} />
