@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import ResumeBuilder from './pages/ResumeBuilder';
 import ResumeHome from './pages/ResumeHome';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import TargetCursor from './components/TargetCursor';
+import VoltareLoader from './components/VoltareLoader';
 
 const TARGET_CURSOR_ENABLED = false;
 
@@ -29,8 +30,11 @@ function HashRedirect() {
 }
 
 export default function App() {
+  const [showLoader, setShowLoader] = useState(true);
+
   return (
     <BrowserRouter>
+      {showLoader && <VoltareLoader onComplete={() => setShowLoader(false)} />}
       <HashRedirect />
       {TARGET_CURSOR_ENABLED && (
         <TargetCursor targetSelector="button, a, input, textarea, select, [role='tab'], [role='button']" />

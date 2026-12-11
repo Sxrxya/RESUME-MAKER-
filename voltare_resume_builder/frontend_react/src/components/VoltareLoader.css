@@ -1,0 +1,334 @@
+/* ============================================================
+   VOLTARE — Official 6.8-Second Fullscreen Brand Loader
+   Strictly scoped to #voltare-loader to avoid global CSS leaks.
+   ============================================================ */
+
+#voltare-loader {
+  --vl-burgundy: #7d1128;
+  --vl-ivory: #f7f3ef;
+  --vl-champagne: #d8b88a;
+  --vl-ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --vl-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --vl-center-dx: 0px;
+  --vl-center-dy: 0px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background-color: var(--vl-ivory);
+  color: var(--vl-burgundy);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  overflow: hidden;
+  transition: opacity 0.45s var(--vl-ease-smooth);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#voltare-loader,
+#voltare-loader * {
+  box-sizing: border-box;
+}
+
+#voltare-loader.is-fading-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Main Centered Stage */
+#voltare-loader .vl-stage {
+  position: relative;
+  width: min(94vw, 820px);
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------
+   STAGE 1 & 2 (0.0s - 3.0s): Thick Circular Progress Ring
+   ------------------------------------------------------------ */
+#voltare-loader .vl-ring-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(164px, 28vw, 224px);
+  height: clamp(164px, 28vw, 224px);
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  transition:
+    transform 0.9s var(--vl-ease-luxury),
+    opacity 0.75s var(--vl-ease-smooth);
+  pointer-events: none;
+  z-index: 1;
+}
+
+#voltare-loader .vl-ring-wrap.is-dissolved {
+  transform: translate(-50%, -50%) scale(1.28);
+  opacity: 0;
+}
+
+#voltare-loader .vl-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+/* Subtle track in same burgundy at low opacity */
+#voltare-loader .vl-ring-track {
+  fill: none;
+  stroke: var(--vl-burgundy);
+  stroke-width: 11;
+  opacity: 0.14;
+}
+
+/* Bold clockwise progress stroke (1.8s smooth draw) */
+#voltare-loader .vl-ring-progress {
+  fill: none;
+  stroke: var(--vl-burgundy);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-dasharray: 527.79;
+  stroke-dashoffset: 527.79;
+  animation: vlDrawRing 1.8s var(--vl-ease-smooth) forwards;
+}
+
+@keyframes vlDrawRing {
+  0% {
+    stroke-dashoffset: 527.79;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ------------------------------------------------------------
+   BRAND LOCKUP (V-Wing Emblem + OLTARE + TALENT, ELEVATED)
+   ------------------------------------------------------------ */
+#voltare-loader .vl-lockup {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  position: relative;
+  max-width: 100%;
+}
+
+/* Custom V-Wing Emblem Positioning & Stage Transitions */
+#voltare-loader .vl-emblem-box {
+  width: clamp(104px, 20vw, 194px);
+  height: clamp(104px, 20vw, 194px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Translated via exact runtime measurements to dead-center of ring */
+  transform: translate(var(--vl-center-dx), var(--vl-center-dy)) scale(0.54);
+  opacity: 0;
+  transition:
+    transform 1.05s var(--vl-ease-luxury),
+    opacity 0.65s var(--vl-ease-smooth);
+  will-change: transform, opacity;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+/* 0.0s - 1.8s: Dead-centered inside the drawing circular loader */
+#voltare-loader .vl-emblem-box.state-loading {
+  opacity: 1;
+  transform: translate(var(--vl-center-dx), var(--vl-center-dy)) scale(0.58);
+}
+
+/* 1.8s - 2.95s: Ring dissolves & centered V-wings expand cleanly */
+#voltare-loader .vl-emblem-box.state-expanded {
+  opacity: 1;
+  transform: translate(var(--vl-center-dx), var(--vl-center-dy)) scale(0.95);
+}
+
+/* 2.95s - 6.8s: V-wings glide smoothly left to anchor the wordmark */
+#voltare-loader .vl-emblem-box.state-anchored {
+  opacity: 1;
+  transform: translate(0px, 0px) scale(1);
+}
+
+#voltare-loader .vl-emblem-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.18));
+}
+
+/* Wordmark & Tagline Stack — Tight Optical Tuck & Baseline Alignment */
+#voltare-loader .vl-text-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: clamp(-24px, -2.8vw, -10px);
+  padding-bottom: clamp(4px, 0.7vw, 8px);
+}
+
+/* ------------------------------------------------------------
+   MAGICAL SILK WAVE RIBBON OVERLAY (3.55s - 5.15s)
+   ------------------------------------------------------------ */
+#voltare-loader .vl-wave-overlay {
+  position: absolute;
+  left: -24px;
+  right: -22px;
+  top: clamp(-24px, -3.5vw, -12px);
+  height: clamp(82px, 13.5vw, 130px);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.6s var(--vl-ease-smooth);
+  overflow: visible;
+}
+
+#voltare-loader .vl-wave-overlay.is-active {
+  opacity: 1;
+}
+
+#voltare-loader .vl-wave-overlay.is-dissipating {
+  opacity: 0;
+  transition: opacity 0.8s var(--vl-ease-luxury);
+}
+
+#voltare-loader .vl-wave-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+#voltare-loader .vl-wave-strand {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 560;
+  stroke-dashoffset: 560;
+}
+
+#voltare-loader .vl-wave-overlay.is-active .vl-wave-strand-1 {
+  animation: vlWaveSweep 2.15s cubic-bezier(0.28, 0.08, 0.24, 1) forwards;
+}
+
+#voltare-loader .vl-wave-overlay.is-active .vl-wave-strand-2 {
+  animation: vlWaveSweep 2.15s cubic-bezier(0.28, 0.08, 0.24, 1) 0.06s forwards;
+}
+
+#voltare-loader .vl-wave-overlay.is-active .vl-wave-strand-3 {
+  animation: vlWaveSweep 2.15s cubic-bezier(0.28, 0.08, 0.24, 1) 0.12s forwards;
+}
+
+#voltare-loader .vl-wave-overlay.is-active .vl-wave-strand-4 {
+  animation: vlWaveSweep 2.15s cubic-bezier(0.28, 0.08, 0.24, 1) 0.17s forwards;
+}
+
+@keyframes vlWaveSweep {
+  0% {
+    stroke-dashoffset: 560;
+  }
+  55% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -440;
+  }
+}
+
+#voltare-loader .vl-wave-sparkle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+#voltare-loader .vl-wave-overlay.is-active .vl-wave-sparkle {
+  animation: vlSparkleTwinkle 1.35s var(--vl-ease-luxury) var(--sp-delay, 0s) forwards;
+}
+
+@keyframes vlSparkleTwinkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  40% {
+    opacity: 0.92;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+#voltare-loader .vl-wordmark {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(42px, 8.8vw, 88px);
+  line-height: 0.78;
+  letter-spacing: 0.025em;
+  color: var(--vl-burgundy);
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.18));
+}
+
+#voltare-loader .vl-letter {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(5px);
+  transform: translateX(-8px) scale(0.95);
+  transition:
+    opacity 0.52s var(--vl-ease-luxury),
+    filter 0.52s var(--vl-ease-luxury),
+    transform 0.52s var(--vl-ease-luxury);
+  will-change: opacity, filter, transform;
+}
+
+#voltare-loader .vl-letter.is-visible {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translateX(0) scale(1);
+}
+
+/* Tagline aligned straight beneath TARE, flush right with E */
+#voltare-loader .vl-tagline {
+  position: absolute;
+  right: 0;
+  top: calc(100% + clamp(5px, 0.9vw, 9px));
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(12px, 2.15vw, 21px);
+  font-variant: small-caps;
+  letter-spacing: 0.07em;
+  color: var(--vl-burgundy);
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 0.55s var(--vl-ease-luxury),
+    transform 0.55s var(--vl-ease-luxury);
+  white-space: nowrap;
+}
+
+#voltare-loader .vl-tagline.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Reduced-motion accessible state */
+#voltare-loader.is-reduced-motion .vl-emblem-box,
+#voltare-loader.is-reduced-motion .vl-letter,
+#voltare-loader.is-reduced-motion .vl-tagline {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media print {
+  #voltare-loader {
+    display: none !important;
+  }
+}
