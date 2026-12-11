@@ -36,20 +36,20 @@ export default function ResumeHome() {
         lightMode
         aria-hidden="true"
       />
-      <Header subtitle="Choose your resume format" />
+      <Header subtitle="Make your last resume" />
       <main className="resume-home-main">
         <section className="resume-home-intro" aria-labelledby="resume-home-title">
           <span className="resume-home-eyebrow">The Voltare standard</span>
-          <h1 id="resume-home-title">Make a strong first impression.</h1>
+          <h1 id="resume-home-title">Make a Strong First Impression.</h1>
           <p>
-            Create a polished resume with a clear structure, refined spacing, and an A4-ready layout.
+            Create a Polished Resume With a Clear Structure, Refined Spacing, and an A4-ready Layout.
           </p>
         </section>
         <ModeSwitcher onSelectMode={(mode) => navigate(BUILDER_PATHS[mode])} />
       </main>
       <section className="resume-home-benefits" aria-labelledby="resume-home-benefits-title">
         <div className="resume-home-benefits-heading">
-          <span className="resume-home-eyebrow">Built with purpose</span>
+          <span className="resume-home-eyebrow">Built With Purpose</span>
           <h2 id="resume-home-benefits-title">Why You Need This Format</h2>
           <p>
             A thoughtful structure keeps your experience clear, concise, and easy to review.
@@ -69,8 +69,8 @@ export default function ResumeHome() {
             <span className="resume-home-benefit-number" aria-hidden="true">02</span>
             <h3>A Structured Professional Profile</h3>
             <p>
-              Present your contact details, professional summary, skills, and education in the
-              official Voltare order for a polished, consistent profile.
+              Present Your Contact Details, Professional Summary, Skills, and Education in The
+              Official Voltare Order For a Polished, Consistent Profile.
             </p>
           </article>
           <article className="resume-home-benefit">

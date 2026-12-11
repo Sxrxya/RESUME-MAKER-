@@ -19,7 +19,7 @@ export default function ModeSwitcher({ onSelectMode }) {
             <div className="mode-card-identity">
               <span className="mode-card-mark" aria-hidden="true">V</span>
               <div className="mode-card-heading">
-                <span className="mode-card-eyebrow">Official format</span>
+                <span className="mode-card-eyebrow">Official Format</span>
                 <span className="mode-title">Voltare Resume Format</span>
               </div>
             </div>
@@ -28,10 +28,10 @@ export default function ModeSwitcher({ onSelectMode }) {
           <div className="mode-card-content">
             <div className="mode-card-copy">
               <p className="mode-desc">
-                Present your experience with clarity using Voltare's official resume structure, thoughtful spacing, and a carefully calibrated A4 layout.
+                Present Your Experience With Clarity Using Voltare's Official Resume Structure, Thoughtful Spacing, and a Carefully Calibrated A4 Layout.
               </p>
               <p className="mode-card-audience">
-                <strong>Designed for</strong> applicants who want a polished resume that follows the official Voltare reference.
+                <strong>Designed For</strong> Applicants Who Want a Polished Resume that Follows the official Voltare reference.
               </p>
             </div>
             <div className="mode-card-highlights">
