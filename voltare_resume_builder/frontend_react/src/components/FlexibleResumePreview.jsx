@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { validateFlexibleResume } from '../utils/flexibleValidation';
 import { optimizePageLayout, applyLayoutToDOM } from '../utils/layout/layoutOptimizer';
 
-export default function FlexibleResumePreview({ data, watermarkBase64 = "", onLayoutComputed, onOverflowChange, isNonTechnical = false }) {
+export default function FlexibleResumePreview({ data, watermarkBase64 = "", onLayoutComputed, onOverflowChange, isNonTechnical = false, displayZoom = 1 }) {
   const previewContainerRef = useRef(null);
   const sheetRef = useRef(null);
   const [scale, setScale] = useState(1);
@@ -134,12 +134,14 @@ export default function FlexibleResumePreview({ data, watermarkBase64 = "", onLa
     ? `data:image/png;base64,${watermarkBase64}`
     : "/original_watermark.png";
 
+  const effectiveScale = scale * displayZoom;
+
   return (
     <div className="preview-scaler-wrapper" ref={previewContainerRef}>
       <div
         className="preview-sheet-outer"
         style={{
-          transform: `scale(${scale})`,
+          transform: `scale(${effectiveScale})`,
           transformOrigin: 'top center',
         }}
       >

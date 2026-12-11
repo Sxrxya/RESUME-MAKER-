@@ -35,7 +35,7 @@ function applyVarsToDoc(docEl, vars) {
   Object.entries(vars).forEach(([k, v]) => docEl.style.setProperty(k, v));
 }
 
-export default function LiveResumePreview({ data, watermarkBase64 = "", onLayoutComputed, onOverflowChange }) {
+export default function LiveResumePreview({ data, watermarkBase64 = "", onLayoutComputed, onOverflowChange, displayZoom = 1 }) {
   const previewContainerRef = useRef(null);
   const docRef = useRef(null);
   const contentRef = useRef(null);
@@ -389,13 +389,15 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     }
   }, [data, isAutoFitActive, scale, onLayoutComputed, onOverflowChange]);
 
+  const effectiveScale = scale * displayZoom;
+
   return (
     <div ref={previewContainerRef} className="preview-scaler-wrapper">
       <div
         className="preview-scale-wrapper"
         style={{
-          width: `${docBaseWidthPx * scale}px`,
-          height: `${docBaseHeightPx * scale}px`,
+          width: `${docBaseWidthPx * effectiveScale}px`,
+          height: `${docBaseHeightPx * effectiveScale}px`,
           position: 'relative',
           overflow: 'hidden',
           display: 'flex',
@@ -406,7 +408,7 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
         <div
           className="preview-sheet"
           style={{
-            transform: `scale(${scale})`,
+            transform: `scale(${effectiveScale})`,
             transformOrigin: 'top left',
             width: '596pt',
             height: '842pt',
