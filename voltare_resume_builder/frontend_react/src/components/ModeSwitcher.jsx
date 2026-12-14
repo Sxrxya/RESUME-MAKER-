@@ -41,7 +41,7 @@ export default function ModeSwitcher({ onSelectMode }) {
           <div className="mode-card-footer">
             <span className="mode-card-footer-note">Consistent structure. Carefully considered presentation.</span>
             <span className="mode-card-cta">
-              Start with this format
+              Design Your Last Resume
               <span className="mode-card-cta-arrow" aria-hidden="true">→</span>
             </span>
           </div>
