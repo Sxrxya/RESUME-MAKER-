@@ -321,7 +321,7 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
             lead2 = f"(ii){lead2}"
         ach_html += f'<div class="ach-line">{lead2}</div>\n'
     if ach_text:
-        ach_html += f'<div class="ach-line indent"><strong>○ Achievement(if any):</strong> {ach_text}</div>\n'
+        ach_html += f'<div class="ach-line indent"><strong>○ Achievement:</strong> {ach_text}</div>\n'
     if comm1:
         if not comm1.lower().startswith("community"):
             comm1 = f"Community: (i) {comm1}"

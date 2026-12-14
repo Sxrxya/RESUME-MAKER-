@@ -493,7 +493,7 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
                     {lead2 && <div className="resume-ach-line">{lead2}</div>}
                     {achievement && (
                       <div className="resume-ach-line indent">
-                        <strong>○ Achievement(if any):</strong> {achievement}
+                        <strong>○ Achievement:</strong> {achievement}
                       </div>
                     )}
                     {comm1 && <div className="resume-ach-line">{comm1}</div>}
