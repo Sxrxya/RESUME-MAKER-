@@ -34,14 +34,6 @@ export default function ModeSwitcher({ onSelectMode }) {
                 <strong>Designed For</strong> Applicants Who Want a Polished Resume that Follows the official Voltare reference.
               </p>
             </div>
-            <div className="mode-card-highlights">
-              <span className="mode-highlights-label">Format highlights</span>
-              <div className="mode-features-row">
-                <span className="mode-pill">Official structure</span>
-                <span className="mode-pill">Fixed template</span>
-                <span className="mode-pill">Calibrated A4 layout</span>
-              </div>
-            </div>
           </div>
           <div className="mode-card-footer">
             <span className="mode-card-footer-note">Consistent structure. Carefully considered presentation.</span>

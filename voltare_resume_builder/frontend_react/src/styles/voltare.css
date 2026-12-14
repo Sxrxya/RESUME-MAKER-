@@ -2063,10 +2063,8 @@ h3 {
   letter-spacing: 1px;
 }
 
-.resume-home .mode-card-content {
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-  align-items: stretch;
-  gap: clamp(24px, 4vw, 46px);
+.resume-home .mode-card-strict .mode-card-content {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .resume-home .mode-desc {
