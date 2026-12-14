@@ -488,7 +488,7 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
                   <div className="resume-section-body">
                     {awards && (
                       <div className="resume-ach-line">
-                        <strong>Awards(if any):</strong> {awards}
+                        <strong>Awards:</strong> {awards}
                       </div>
                     )}
                     {lead1 && <div className="resume-ach-line">{lead1}</div>}

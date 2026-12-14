@@ -311,7 +311,7 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
 
     ach_html = ""
     if awards_text:
-        ach_html += f'<div class="ach-line"><strong>Awards(if any):</strong> {awards_text}</div>\n'
+        ach_html += f'<div class="ach-line"><strong>Awards:</strong> {awards_text}</div>\n'
     if lead1:
         if not lead1.lower().startswith("leadership"):
             lead1 = f"Leadership: (i){lead1}"

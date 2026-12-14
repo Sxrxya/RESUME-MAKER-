@@ -119,6 +119,11 @@ class TestResumeRendering(unittest.TestCase):
         self.assertIn("○ Achievement:</strong> Won national hackathon", html)
         self.assertNotIn("Achievement(if any)", html)
 
+    def test_awards_label_does_not_include_if_any(self):
+        html = render_resume_html(self._make_data())
+        self.assertIn("Awards:</strong> Dean's List 2023", html)
+        self.assertNotIn("Awards(if any)", html)
+
     def test_html_with_watermark(self):
         wm_b64 = get_watermark_base64()
         html = render_resume_html(self._make_data(), watermark_base64=wm_b64)
