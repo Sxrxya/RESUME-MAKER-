@@ -30,6 +30,9 @@ export default function ModeSwitcher({ onSelectMode }) {
               <p className="mode-desc">
                 Present Your Experience With Clarity Using Voltare's Official Resume Structure, Thoughtful Spacing, and a Carefully Calibrated A4 Layout.
               </p>
+              <p className="mode-hook">
+                Give your experience the clear, confident presentation it deserves.
+              </p>
               <p className="mode-card-audience">
                 <strong>Designed For</strong> Applicants Who Want a Polished Resume that Follows the official Voltare reference.
               </p>

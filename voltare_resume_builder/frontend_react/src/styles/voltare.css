@@ -2075,6 +2075,15 @@ h3 {
   line-height: 1.65;
 }
 
+.resume-home .mode-hook {
+  margin: 0 0 18px;
+  color: var(--color-primary);
+  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .resume-home .mode-card-audience {
   color: var(--color-muted);
   font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
