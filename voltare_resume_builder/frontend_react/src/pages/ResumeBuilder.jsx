@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Header from '../components/Header';
+import '../styles/builder-design-system.css';
+import '../styles/builder-glassmorphism.css';
+import '../styles/builder-motion.css';
+import BuilderHeader from '../components/builder/BuilderHeader';
+import BuilderStepper from '../components/builder/BuilderStepper';
+import PreviewToolbar from '../components/builder/PreviewToolbar';
 import Footer from '../components/Footer';
 import Toast from '../components/Toast';
 import PersonalInfo from '../components/form/PersonalInfo';
@@ -71,6 +76,8 @@ export default function ResumeBuilder({ initialMode }) {
   const setFlexibleData = isNonTech ? setNonTechData : setTechnicalData;
   const [activeTab, setActiveTab] = useState('personal');
   const [activeFlexTab, setActiveFlexTab] = useState('personal');
+  const [stepDirection, setStepDirection] = useState('next');
+  const [previewZoom, setPreviewZoom] = useState(1);
   const [mobileView, setMobileView] = useState('form'); // 'form' or 'preview'
   const [watermarkBase64, setWatermarkBase64] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
@@ -128,14 +135,14 @@ export default function ResumeBuilder({ initialMode }) {
   };
 
   const flexibleTabs = [
-    { id: 'personal', label: '👤 Personal', completed: flexSectionStatus.personal },
-    { id: 'summary', label: '📝 Summary', completed: flexSectionStatus.summary },
-    { id: 'education', label: '🎓 Education', completed: flexSectionStatus.education },
-    { id: 'projects', label: '🚀 Projects', completed: flexSectionStatus.projects },
-    { id: 'skills', label: '🛠️ Skills', completed: flexSectionStatus.skills },
-    { id: 'experience', label: '💼 Experience', completed: flexSectionStatus.experience },
-    { id: 'certifications', label: '🏆 Certifications', completed: flexSectionStatus.certifications },
-    { id: 'custom', label: '✨ Custom Section', completed: flexSectionStatus.custom },
+    { id: 'personal', label: '👤 Personal', shortLabel: 'Personal', completed: flexSectionStatus.personal },
+    { id: 'summary', label: '📝 Summary', shortLabel: 'Summary', completed: flexSectionStatus.summary },
+    { id: 'education', label: '🎓 Education', shortLabel: 'Education', completed: flexSectionStatus.education },
+    { id: 'projects', label: '🚀 Projects', shortLabel: 'Projects', completed: flexSectionStatus.projects },
+    { id: 'skills', label: '🛠️ Skills', shortLabel: 'Skills', completed: flexSectionStatus.skills },
+    { id: 'experience', label: '💼 Experience', shortLabel: 'Experience', completed: flexSectionStatus.experience },
+    { id: 'certifications', label: '🏆 Certifications', shortLabel: 'Certifications', completed: flexSectionStatus.certifications },
+    { id: 'custom', label: '✨ Custom Section', shortLabel: 'Custom', completed: flexSectionStatus.custom },
   ];
 
   // Compute standard section completion status (matching Mode 2 & 3 behavior)
@@ -220,15 +227,33 @@ export default function ResumeBuilder({ initialMode }) {
 
   // Main Form Tabs with completion status indicator
   const formTabs = [
-    { id: 'personal', label: '👤 Personal', completed: sectionStatus.personal },
-    { id: 'summary', label: '📝 Summary', completed: sectionStatus.summary },
-    { id: 'education', label: '🎓 Education', completed: sectionStatus.education },
-    { id: 'research', label: '🔬 Research', completed: sectionStatus.research },
-    { id: 'experience', label: '💼 Experience', completed: sectionStatus.experience },
-    { id: 'achievements', label: '🏆 Achievements', completed: sectionStatus.achievements },
+    { id: 'personal', label: '👤 Personal', shortLabel: 'Personal', completed: sectionStatus.personal },
+    { id: 'summary', label: '📝 Summary', shortLabel: 'Summary', completed: sectionStatus.summary },
+    { id: 'education', label: '🎓 Education', shortLabel: 'Education', completed: sectionStatus.education },
+    { id: 'research', label: '🔬 Research', shortLabel: 'Research', completed: sectionStatus.research },
+    { id: 'experience', label: '💼 Experience', shortLabel: 'Experience', completed: sectionStatus.experience },
+    { id: 'achievements', label: '🏆 Achievements', shortLabel: 'Achievements', completed: sectionStatus.achievements },
   ];
   const activeStandardIndex = formTabs.findIndex((tab) => tab.id === activeTab);
   const activeFlexibleIndex = flexibleTabs.findIndex((tab) => tab.id === activeFlexTab);
+
+  const goToStandardTab = (nextId) => {
+    const nextIdx = formTabs.findIndex((t) => t.id === nextId);
+    if (nextIdx === -1 || nextId === activeTab) return;
+    setStepDirection(nextIdx >= activeStandardIndex ? 'next' : 'prev');
+    setActiveTab(nextId);
+  };
+
+  const goToFlexibleTab = (nextId) => {
+    const nextIdx = flexibleTabs.findIndex((t) => t.id === nextId);
+    if (nextIdx === -1 || nextId === activeFlexTab) return;
+    setStepDirection(nextIdx >= activeFlexibleIndex ? 'next' : 'prev');
+    setActiveFlexTab(nextId);
+  };
+
+  const handleZoomIn = () => setPreviewZoom((z) => Math.min(1.25, Math.round((z + 0.1) * 100) / 100));
+  const handleZoomOut = () => setPreviewZoom((z) => Math.max(0.75, Math.round((z - 0.1) * 100) / 100));
+  const handleZoomReset = () => setPreviewZoom(1);
   const flexibleSectionNames = {
     personal: 'Personal Information',
     summary: 'Professional Summary',
@@ -492,36 +517,28 @@ export default function ResumeBuilder({ initialMode }) {
   };
 
   return (
-    <div className="app-container">
+    <div className="app-container voltare-builder-page">
       {/* Friendly Toast Notification */}
       <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
 
-      {/* Top Header */}
-      <Header />
-
-      <button
-        type="button"
-        className="back-to-formats-btn"
-        onClick={() => navigate('/')}
-      >
-        ← Back to formats
-      </button>
+      {/* Glassmorphic Workspace Header */}
+      <BuilderHeader resumeMode={resumeMode} onBack={() => navigate('/')} />
 
       {/* Mobile/Tablet View Switcher */}
-      <div className="mobile-view-switcher">
+      <div className="mobile-view-switcher vb-mobile-switcher">
         <button
           type="button"
           className={`mobile-toggle-btn ${mobileView === 'form' ? 'active' : ''}`}
           onClick={() => setMobileView('form')}
         >
-          ✏️ Edit Information
+          Edit Information
         </button>
         <button
           type="button"
           className={`mobile-toggle-btn ${mobileView === 'preview' ? 'active' : ''}`}
           onClick={() => setMobileView('preview')}
         >
-          📄 Live Resume Preview
+          Live Resume Preview
         </button>
       </div>
 
@@ -529,10 +546,13 @@ export default function ResumeBuilder({ initialMode }) {
       <main className="main-layout">
         {/* LEFT PANEL: Candidate Input Form */}
         <section className={`left-panel ${mobileView !== 'form' ? 'hidden-mobile' : ''}`}>
+          <div className="vb-form-workspace vb-glass-surface">
           {resumeMode === 'standard' ? (
             /* STANDARD MODE FORM */
             <>
-              <h2>✍️ Candidate Information</h2>
+              <div className="vb-panel-header">
+                <h2 className="vb-panel-title">Candidate Information</h2>
+              </div>
 
               {/* Action buttons */}
               <div className="form-actions-row" style={{ flexWrap: 'wrap' }}>
@@ -542,7 +562,7 @@ export default function ResumeBuilder({ initialMode }) {
                   style={{ flex: '1 1 180px' }}
                   onClick={handleLoadOfficialData}
                 >
-                  📋 Load Full Sample
+                  Load Full Sample
                 </button>
                 <button
                   type="button"
@@ -550,33 +570,22 @@ export default function ResumeBuilder({ initialMode }) {
                   style={{ flex: '0 1 120px' }}
                   onClick={handleClearForm}
                 >
-                  🧹 Clear
+                  Clear
                 </button>
               </div>
 
-              <div className="panel-subnote">
+              <p className="vb-panel-desc">
                 Fill in the required fields marked with{' '}
                 <span style={{ color: '#e63946' }}>🔴</span>. Character limits ensure clean single-page formatting.
-              </div>
+              </p>
 
-              <div className="form-step-heading" aria-live="polite">
-                <div className="form-step-meta">
-                  <span>Step {activeStandardIndex + 1} of {formTabs.length}</span>
-                  <span>{sectionStatus[activeTab] ? 'Completed' : 'In progress'}</span>
-                </div>
-                <div
-                  className="form-step-progress"
-                  role="progressbar"
-                  aria-label="Resume form progress"
-                  aria-valuemin={0}
-                  aria-valuemax={formTabs.length}
-                  aria-valuenow={activeStandardIndex + 1}
-                >
-                  <span style={{ width: `${((activeStandardIndex + 1) / formTabs.length) * 100}%` }} />
-                </div>
-              </div>
+              <BuilderStepper
+                steps={formTabs}
+                activeId={activeTab}
+                onSelectStep={goToStandardTab}
+              />
 
-              <div key={activeTab} className="form-step-panel">
+              <div key={activeTab} className={`vb-step-panel dir-${stepDirection}`}>
                 {activeTab === 'personal' && (
                   <PersonalInfo data={formData} onChange={handleFieldChange} />
                 )}
@@ -597,12 +606,12 @@ export default function ResumeBuilder({ initialMode }) {
                 )}
               </div>
 
-              <div className="form-step-navigation">
+              <div className="vb-step-nav-bar vb-glass-card">
                 <button
                   type="button"
                   className="voltare-btn secondary"
                   disabled={activeStandardIndex === 0}
-                  onClick={() => setActiveTab(formTabs[activeStandardIndex - 1].id)}
+                  onClick={() => goToStandardTab(formTabs[activeStandardIndex - 1].id)}
                 >
                   ← Previous
                 </button>
@@ -610,7 +619,7 @@ export default function ResumeBuilder({ initialMode }) {
                   <button
                     type="button"
                     className="voltare-btn"
-                    onClick={() => setActiveTab(formTabs[activeStandardIndex + 1].id)}
+                    onClick={() => goToStandardTab(formTabs[activeStandardIndex + 1].id)}
                   >
                     Continue to {sectionNames[formTabs[activeStandardIndex + 1].id]} →
                   </button>
@@ -620,20 +629,26 @@ export default function ResumeBuilder({ initialMode }) {
               </div>
 
               {activeStandardIndex === formTabs.length - 1 && (
-                <ValidationExport
-                  formData={formData}
-                  sectionStatus={sectionStatus}
-                  onNavigateTab={setActiveTab}
-                  onDownloadHtml={handleDownloadHtml}
-                  layoutOverridesRef={standardLayoutRef}
-                  isOverflowing={isStandardOverflowing}
-                />
+                <div className="vb-export-panel vb-glass-card">
+                  <ValidationExport
+                    formData={formData}
+                    sectionStatus={sectionStatus}
+                    onNavigateTab={goToStandardTab}
+                    onDownloadHtml={handleDownloadHtml}
+                    layoutOverridesRef={standardLayoutRef}
+                    isOverflowing={isStandardOverflowing}
+                  />
+                </div>
               )}
             </>
           ) : (
             /* FLEXIBLE MODE FORM */
             <>
-              <h2>✍️ {resumeMode === 'non_technical' ? 'Non-Technical Resume Builder' : 'Technical Resume Builder'}</h2>
+              <div className="vb-panel-header">
+                <h2 className="vb-panel-title">
+                  {resumeMode === 'non_technical' ? 'Non-Technical Resume Builder' : 'Technical Resume Builder'}
+                </h2>
+              </div>
 
               {/* Action buttons */}
               <div className="form-actions-row" style={{ flexWrap: 'wrap' }}>
@@ -642,20 +657,20 @@ export default function ResumeBuilder({ initialMode }) {
                     <button
                       type="button"
                       className="voltare-btn"
-                      style={{ backgroundColor: '#0369a1', flex: '1 1 200px' }}
+                      style={{ flex: '1 1 200px' }}
                       onClick={handleLoadNonTechnicalData}
                       title="Loads a tailored business, finance, consulting or operations profile"
                     >
-                      💼 Business Sample Preset
+                      Business Sample Preset
                     </button>
                     <button
                       type="button"
-                      className="voltare-btn"
-                      style={{ backgroundColor: '#2e7d32', flex: '1 1 180px' }}
+                      className="voltare-btn secondary"
+                      style={{ flex: '1 1 180px' }}
                       onClick={handleLoadFresherData}
                       title="Loads a fresher profile with 0 experience"
                     >
-                      🎓 Fresher Preset (0 Exp)
+                      Fresher Preset (0 Exp)
                     </button>
                   </>
                 ) : (
@@ -663,20 +678,20 @@ export default function ResumeBuilder({ initialMode }) {
                     <button
                       type="button"
                       className="voltare-btn"
-                      style={{ backgroundColor: '#2e7d32', flex: '1 1 200px' }}
+                      style={{ flex: '1 1 200px' }}
                       onClick={handleLoadFresherData}
                       title="Loads a fresher profile with 0 experience, 2 projects, and auto-expanded spacing"
                     >
-                      🎓 Fresher Preset (0 Exp)
+                      Fresher Preset (0 Exp)
                     </button>
                     <button
                       type="button"
-                      className="voltare-btn"
-                      style={{ backgroundColor: '#2a6f97', flex: '1 1 180px' }}
+                      className="voltare-btn secondary"
+                      style={{ flex: '1 1 180px' }}
                       onClick={handleLoadExperiencedData}
                       title="Loads an experienced candidate profile with internship and projects"
                     >
-                      💻 Tech Experienced Preset
+                      Tech Experienced Preset
                     </button>
                   </>
                 )}
@@ -686,32 +701,21 @@ export default function ResumeBuilder({ initialMode }) {
                   style={{ flex: '0 1 110px' }}
                   onClick={handleClearFlexibleForm}
                 >
-                  🧹 Clear
+                  Clear
                 </button>
               </div>
 
-              <div className="panel-subnote">
+              <p className="vb-panel-desc">
                 Modular layout. Professional Summary requires <strong>150+ chars</strong>. Freshers can leave Experience at 0 without penalty.
-              </div>
+              </p>
 
-              <div className="form-step-heading" aria-live="polite">
-                <div className="form-step-meta">
-                  <span>Step {activeFlexibleIndex + 1} of {flexibleTabs.length}</span>
-                  <span>{flexSectionStatus[activeFlexTab] ? 'Completed' : 'In progress'}</span>
-                </div>
-                <div
-                  className="form-step-progress"
-                  role="progressbar"
-                  aria-label="Resume form progress"
-                  aria-valuemin={0}
-                  aria-valuemax={flexibleTabs.length}
-                  aria-valuenow={activeFlexibleIndex + 1}
-                >
-                  <span style={{ width: `${((activeFlexibleIndex + 1) / flexibleTabs.length) * 100}%` }} />
-                </div>
-              </div>
+              <BuilderStepper
+                steps={flexibleTabs}
+                activeId={activeFlexTab}
+                onSelectStep={goToFlexibleTab}
+              />
 
-              <div key={activeFlexTab} className="form-step-panel">
+              <div key={activeFlexTab} className={`vb-step-panel dir-${stepDirection}`}>
                 {activeFlexTab === 'personal' && (
                   <FlexiblePersonalInfo
                     personal={flexibleData.personal}
@@ -764,12 +768,12 @@ export default function ResumeBuilder({ initialMode }) {
                 )}
               </div>
 
-              <div className="form-step-navigation">
+              <div className="vb-step-nav-bar vb-glass-card">
                 <button
                   type="button"
                   className="voltare-btn secondary"
                   disabled={activeFlexibleIndex === 0}
-                  onClick={() => setActiveFlexTab(flexibleTabs[activeFlexibleIndex - 1].id)}
+                  onClick={() => goToFlexibleTab(flexibleTabs[activeFlexibleIndex - 1].id)}
                 >
                   ← Previous
                 </button>
@@ -777,7 +781,7 @@ export default function ResumeBuilder({ initialMode }) {
                   <button
                     type="button"
                     className="voltare-btn"
-                    onClick={() => setActiveFlexTab(flexibleTabs[activeFlexibleIndex + 1].id)}
+                    onClick={() => goToFlexibleTab(flexibleTabs[activeFlexibleIndex + 1].id)}
                   >
                     Continue to {flexibleSectionNames[flexibleTabs[activeFlexibleIndex + 1].id]} →
                   </button>
@@ -787,49 +791,74 @@ export default function ResumeBuilder({ initialMode }) {
               </div>
 
               {activeFlexibleIndex === flexibleTabs.length - 1 && (
-                <FlexibleExportPanel
-                  validation={flexibleValidation}
-                  sectionStatus={flexSectionStatus}
-                  onNavigateTab={setActiveFlexTab}
-                  onDownloadPdf={handleDownloadFlexiblePdf}
-                  isGeneratingPdf={isGeneratingFlexiblePdf}
-                  isOverflowing={isFlexibleOverflowing}
-                />
+                <div className="vb-export-panel vb-glass-card">
+                  <FlexibleExportPanel
+                    validation={flexibleValidation}
+                    sectionStatus={flexSectionStatus}
+                    onNavigateTab={goToFlexibleTab}
+                    onDownloadPdf={handleDownloadFlexiblePdf}
+                    isGeneratingPdf={isGeneratingFlexiblePdf}
+                    isOverflowing={isFlexibleOverflowing}
+                  />
+                </div>
               )}
             </>
           )}
+          </div>
         </section>
 
         {/* RIGHT PANEL: Live Resume Preview */}
         <section className={`right-panel ${mobileView !== 'preview' ? 'hidden-mobile' : ''}`}>
+          <div className="vb-preview-workspace vb-glass-surface">
           {resumeMode === 'standard' ? (
             <>
-              <h2>📄 Standard Voltare Resume Format</h2>
-              <div className="panel-subnote">
-                Official Voltare template with fixed coordinates and calibrated styling.
-              </div>
-              <LiveResumePreview
-                data={formData}
-                watermarkBase64={watermarkBase64}
-                onLayoutComputed={(layout) => { standardLayoutRef.current = layout; }}
-                onOverflowChange={setIsStandardOverflowing}
+              <PreviewToolbar
+                title="Standard Voltare Resume"
+                isOverflowing={isStandardOverflowing}
+                displayZoom={previewZoom}
+                onZoomIn={handleZoomIn}
+                onZoomOut={handleZoomOut}
+                onZoomReset={handleZoomReset}
               />
+              <p className="vb-panel-desc" style={{ marginTop: 0 }}>
+                Official Voltare template with fixed coordinates and calibrated styling.
+              </p>
+              <div className="vb-preview-stage">
+                <LiveResumePreview
+                  data={formData}
+                  watermarkBase64={watermarkBase64}
+                  onLayoutComputed={(layout) => { standardLayoutRef.current = layout; }}
+                  onOverflowChange={setIsStandardOverflowing}
+                  displayZoom={previewZoom}
+                />
+              </div>
             </>
           ) : (
             <>
-              <h2>📄 Live Flexible Resume Preview</h2>
-              <div className="panel-subnote">
-                Dynamic auto-fill layout. Automatically expands for freshers or squeezes for experienced profiles.
-              </div>
-              <FlexibleResumePreview
-                data={flexibleData}
-                watermarkBase64={watermarkBase64}
-                isNonTechnical={isNonTech}
-                onLayoutComputed={(layout) => { flexibleLayoutRef.current = layout; }}
-                onOverflowChange={setIsFlexibleOverflowing}
+              <PreviewToolbar
+                title={isNonTech ? 'Non-Technical Resume Preview' : 'Technical Resume Preview'}
+                isOverflowing={isFlexibleOverflowing}
+                displayZoom={previewZoom}
+                onZoomIn={handleZoomIn}
+                onZoomOut={handleZoomOut}
+                onZoomReset={handleZoomReset}
               />
+              <p className="vb-panel-desc" style={{ marginTop: 0 }}>
+                Dynamic auto-fill layout. Automatically expands for freshers or squeezes for experienced profiles.
+              </p>
+              <div className="vb-preview-stage">
+                <FlexibleResumePreview
+                  data={flexibleData}
+                  watermarkBase64={watermarkBase64}
+                  isNonTechnical={isNonTech}
+                  onLayoutComputed={(layout) => { flexibleLayoutRef.current = layout; }}
+                  onOverflowChange={setIsFlexibleOverflowing}
+                  displayZoom={previewZoom}
+                />
+              </div>
             </>
           )}
+          </div>
         </section>
       </main>
 

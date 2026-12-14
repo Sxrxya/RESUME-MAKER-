@@ -1,0 +1,112 @@
+/* ============================================================
+   VOLTARE BUILDER — Motion Design System
+   Directional Next/Previous transitions, micro-interactions,
+   and strict prefers-reduced-motion compliance.
+   ============================================================ */
+
+.voltare-builder-page {
+  --vb-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --vb-ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+/* Directional Step Panel Transitions (300ms, 16px translation) */
+.voltare-builder-page .vb-step-panel.dir-next {
+  animation: vbStepEnterNext 300ms var(--vb-ease-decel) both;
+}
+
+.voltare-builder-page .vb-step-panel.dir-prev {
+  animation: vbStepEnterPrev 300ms var(--vb-ease-decel) both;
+}
+
+@keyframes vbStepEnterNext {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes vbStepEnterPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Progress Bar Smooth Transition (350ms) */
+.voltare-builder-page .vb-stepper-bar-fill,
+.voltare-builder-page .progress-bar-fill {
+  transition: width 350ms var(--vb-ease-standard), background-color 250ms var(--vb-ease-standard);
+}
+
+/* Interactive Control Transitions */
+.voltare-builder-page .voltare-btn,
+.voltare-builder-page .vb-back-btn,
+.voltare-builder-page .vb-step-pill,
+.voltare-builder-page .vb-zoom-btn,
+.voltare-builder-page .section-status-pill {
+  transition:
+    background-color 170ms var(--vb-ease-standard),
+    border-color 170ms var(--vb-ease-standard),
+    color 170ms var(--vb-ease-standard),
+    box-shadow 200ms var(--vb-ease-standard),
+    transform 130ms var(--vb-ease-standard);
+}
+
+.voltare-builder-page .voltare-btn:active:not(:disabled),
+.voltare-builder-page .vb-back-btn:active,
+.voltare-builder-page .vb-step-pill:active,
+.voltare-builder-page .vb-zoom-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.voltare-builder-page .voltare-input,
+.voltare-builder-page .voltare-textarea {
+  transition:
+    border-color 180ms var(--vb-ease-standard),
+    box-shadow 180ms var(--vb-ease-standard),
+    background-color 180ms var(--vb-ease-standard);
+}
+
+/* Toast Entrance (250ms) */
+.voltare-builder-page .voltare-toast-card {
+  animation: vbToastEnter 250ms var(--vb-ease-decel) both;
+}
+
+@keyframes vbToastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .voltare-builder-page .vb-step-panel.dir-next,
+  .voltare-builder-page .vb-step-panel.dir-prev,
+  .voltare-builder-page .voltare-toast-card {
+    animation: none !important;
+  }
+
+  .voltare-builder-page .vb-stepper-bar-fill,
+  .voltare-builder-page .progress-bar-fill,
+  .voltare-builder-page .voltare-btn,
+  .voltare-builder-page .vb-back-btn,
+  .voltare-builder-page .vb-step-pill,
+  .voltare-builder-page .vb-zoom-btn,
+  .voltare-builder-page .voltare-input,
+  .voltare-builder-page .voltare-textarea {
+    transition: none !important;
+  }
+}

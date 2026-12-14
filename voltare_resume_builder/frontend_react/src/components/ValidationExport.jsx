@@ -166,97 +166,43 @@ export default function ValidationExport({
   };
 
   return (
-    <div className="validation-export-section" style={{ marginTop: '24px' }}>
-      <hr className="section-divider" />
-      <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        📋 Resume Progress & Export
-      </h3>
-
-      {/* Progress Bar & Status */}
-      <div className="progress-container" style={{ margin: '14px 0 16px 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '6px', fontWeight: 600 }}>
-          <span style={{ color: allRequiredDone ? '#1e824c' : '#7D1128' }}>
-            {allRequiredDone ? "🎉 All Required Sections Completed!" : `${completedRequired} of ${requiredSections.length} Required Parts Completed`}
-          </span>
-          <span style={{ color: '#6D605C' }}>{progressPercent}%</span>
-        </div>
-        <div className="progress-bar-track">
-          <div
-            className="progress-bar-fill"
-            style={{
-              width: `${progressPercent}%`,
-              backgroundColor: allRequiredDone ? '#2ecc71' : '#7D1128',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Section completion cards */}
-      <div className="section-cards-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px', marginBottom: '16px' }}>
-        {sections.map((s) => (
-          <div
-            key={s.id}
-            className={`section-status-pill ${s.complete ? 'done' : 'pending'}`}
-            onClick={() => onNavigateTab(s.id)}
-            role="button"
-            tabIndex={0}
-            title={s.complete ? `${s.name} is completed!` : `Click to complete ${s.name}`}
-          >
-            <span className="pill-icon">{s.complete ? '✅' : '⏳'}</span>
-            <span className="pill-name">{s.name}</span>
-            {s.complete && <span className="pill-badge">Done</span>}
-          </div>
-        ))}
-      </div>
-
-      {/* Gentle guidance instead of aggressive error lists */}
-      {isOverflowing ? (
+    <div className="validation-export-section">
+      {isOverflowing && (
         <div className="preview-overflow-banner" style={{ marginBottom: '12px' }}>
           ⚠️ <strong>Page Overflow:</strong> Your text exceeds 1 A4 page even at maximum compression. Shorten a few bullet points so nothing is cut off in the PDF.
         </div>
-      ) : !allRequiredDone ? (
-        <div className="friendly-hint-box">
-          <span style={{ fontSize: '16px' }}>💡</span>
-          <div>
-            <strong>Almost there!</strong> Complete the pending sections above (marked with ⏳) to enable high-resolution PDF download.
-            {pendingReasons.length > 0 && (
-              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '12px', lineHeight: 1.45 }}>
-                {pendingReasons.map((r, idx) => (
-                  <li key={idx}>{r}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="friendly-success-box">
-          <span style={{ fontSize: '18px' }}>🎉</span>
-          <div>
-            <strong>Awesome work!</strong> All required information is completed and ready for official Voltare format export.
-          </div>
-        </div>
       )}
 
-      {/* PDF Download Button (Direct 1-Click PDF Download) */}
+      {/* PDF Download Button (Glassmorphic 1-Click PDF Download) */}
       <button
         type="button"
-        className="voltare-btn"
+        className="voltare-btn vb-download-glass-btn"
         disabled={!allRequiredDone || isGenerating || isOverflowing}
         onClick={handleGeneratePdf}
-        style={{
-          marginTop: '14px',
-          backgroundColor: (allRequiredDone && !isOverflowing) ? '#2e7d32' : '#9e9e9e',
-          cursor: (allRequiredDone && !isOverflowing) ? 'pointer' : 'not-allowed',
-        }}
+        title={allRequiredDone ? 'Download official single-page PDF' : 'Complete all 5 required sections above to unlock PDF download'}
       >
         {isGenerating ? (
           <>
-            <span className="spinner"></span> Generating &amp; Downloading PDF...
+            <span className="spinner"></span>
+            <span>Generating &amp; Downloading PDF...</span>
           </>
         ) : (
-          '📥 Download Single-Page PDF'
+          <>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Single-Page PDF</span>
+          </>
         )}
       </button>
+
+      {!allRequiredDone && !isOverflowing && pendingReasons.length > 0 && (
+        <div className="vb-download-hint">
+          Complete {pendingReasons.map((r) => r.split(':')[0]).join(', ')} to unlock PDF download.
+        </div>
+      )}
 
       {pdfReady && (
         <div className="friendly-success-box" style={{ marginTop: '12px' }}>
