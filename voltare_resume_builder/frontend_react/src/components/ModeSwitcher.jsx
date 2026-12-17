@@ -3,11 +3,6 @@ import React from 'react';
 export default function ModeSwitcher({ onSelectMode }) {
   return (
     <div className="mode-switcher-container" role="region" aria-label="Resume Mode Selection">
-      <div className="mode-switcher-label">
-        <span className="mode-icon" aria-hidden="true">01</span>
-        <span>Select your resume format</span>
-      </div>
-
       <div className="mode-cards-grid">
         <button
           type="button"
