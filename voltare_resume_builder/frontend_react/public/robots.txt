@@ -1,0 +1,10 @@
+﻿User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /builder/
+Disallow: /upload
+Disallow: /admin
+Disallow: /admin-login
+Disallow: /admin-dashboard
+
+Sitemap: https://voltare-resume-builder.vercel.app/sitemap.xml
