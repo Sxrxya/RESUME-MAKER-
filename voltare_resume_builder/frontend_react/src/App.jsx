@@ -33,7 +33,7 @@ export default function App() {
   const [showLoader, setShowLoader] = useState(true);
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       {showLoader && <VoltareLoader onComplete={() => setShowLoader(false)} />}
       <HashRedirect />
       {TARGET_CURSOR_ENABLED && (
