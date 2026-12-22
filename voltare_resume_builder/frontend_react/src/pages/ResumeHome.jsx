@@ -42,7 +42,7 @@ export default function ResumeHome() {
           <span className="resume-home-eyebrow">The Voltare standard</span>
           <h1 id="resume-home-title">Make a Strong First Impression.</h1>
           <p>
-            Create a Polished Resume With a Clear Structure, Refined Spacing, and an A4-ready Layout.
+            A free online resume builder for students and freshers—create an ATS-friendly, A4-ready resume without login and download it as a free single-page PDF.
           </p>
         </section>
         <ModeSwitcher onSelectMode={(mode) => navigate(BUILDER_PATHS[mode])} />
@@ -52,7 +52,7 @@ export default function ResumeHome() {
           <span className="resume-home-eyebrow">Built With Purpose</span>
           <h2 id="resume-home-benefits-title">Why You Need This Format</h2>
           <p>
-            A thoughtful structure keeps your experience clear, concise, and easy to review.
+            A simple, ATS-friendly resume format for freshers, college students, and internships—clear, concise, and easy to review.
           </p>
         </div>
         <div className="resume-home-benefits-grid">
@@ -60,8 +60,8 @@ export default function ResumeHome() {
             <span className="resume-home-benefit-number" aria-hidden="true">01</span>
             <h3>A Clear, Single-Page Layout</h3>
             <p>
-              Consistent headings, spacing, and an A4-ready layout make your resume easy to scan.
-              Character limits encourage concise writing, and your finished resume downloads as a
+              Consistent headings, spacing, and a clean A4 fresher resume template make your CV easy to scan.
+              Character limits encourage concise writing, and your finished resume downloads free as a
               single-page PDF.
             </p>
           </article>
@@ -69,17 +69,16 @@ export default function ResumeHome() {
             <span className="resume-home-benefit-number" aria-hidden="true">02</span>
             <h3>A Structured Professional Profile</h3>
             <p>
-              Present Your Contact Details, Professional Summary, Skills, and Education in The
-              Official Voltare Order For a Polished, Consistent Profile.
+              Built as a professional resume maker online for college students and freshers—present your
+              contact details, summary, skills, and education in the official VOLTARE order without login.
             </p>
           </article>
           <article className="resume-home-benefit">
             <span className="resume-home-benefit-number" aria-hidden="true">03</span>
             <h3>Projects and Experience</h3>
             <p>
-              Showcase research, projects, and professional experience with space for roles, dates,
-              and descriptions. Include at least one project and one experience entry; additional
-              entries are optional.
+              Ideal as a resume builder for internships and entry-level roles—showcase research, projects,
+              and experience with roles, dates, and crisp bullet points.
             </p>
           </article>
         </div>
