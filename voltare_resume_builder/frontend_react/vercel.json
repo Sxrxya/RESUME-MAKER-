@@ -21,7 +21,7 @@
       "destination": "https://resume-maker-production-637df510.up.railway.app/api/:path*"
     },
     {
-      "source": "/((?!robots\\.txt$|sitemap\\.xml$|assets/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?)).*)",
+      "source": "/((?!robots\\.txt$|sitemap\\.xml$|google[a-z0-9]+\\.html$|assets/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?|html)).*)",
       "destination": "/index.html"
     }
   ]
