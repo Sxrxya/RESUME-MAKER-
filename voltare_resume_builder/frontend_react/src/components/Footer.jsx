@@ -21,7 +21,9 @@ export default function Footer() {
         </div>
         <div className="voltare-footer-brand-corner">
           <a
-            href="mailto:connect@voltare.in"
+            href="https://mail.google.com/mail/?view=cm&fs=1&to=connect@voltare.in"
+            target="_blank"
+            rel="noopener noreferrer"
             className="voltare-footer-support-email"
           >
             connect@voltare.in
