@@ -58,27 +58,27 @@ export default function ResumeHome() {
         <div className="resume-home-benefits-grid">
           <article className="resume-home-benefit">
             <span className="resume-home-benefit-number" aria-hidden="true">01</span>
-            <h3>A clear, single-page layout</h3>
+            <h3>A Clear, Single-Page Layout</h3>
             <p>
-              Consistent headings, spacing, and A clean A4 fresher resume template make your CV easy to scan.
-              Character limits encourage concise writing, and your finished resume downloads free as A
-              single-page PDF.
+              Consistent Headings, Spacing, And A Clean A4 Fresher Resume Template Make Your CV Easy To Scan.
+              Character Limits Encourage Concise Writing, And Your Finished Resume Downloads Free As A
+              single-Page PDF.
             </p>
           </article>
           <article className="resume-home-benefit">
             <span className="resume-home-benefit-number" aria-hidden="true">02</span>
             <h3>Industry approved format</h3>
             <p>
-              Built as A professional resume maker online for college students and freshers—present your
-              contact details, summary, skills, and education in the official VOLTARE order without login.
+              Built Pround Industry-Recognized Resume Standards,
+              With A Professional Structure And Presentation Suitable For Today's Recruitment Expectations.
             </p>
           </article>
           <article className="resume-home-benefit">
             <span className="resume-home-benefit-number" aria-hidden="true">03</span>
             <h3>ATS-Optimized Resume</h3>
             <p>
-              Ideal as a resume builder for internships and entry-level roles—showcase research, projects,
-              and experience with roles, dates, and crisp bullet points.
+              Optimized for ATS (Applicant Tracking System) Readability,
+              Making It Easier For Recruitment Systems To Identify Relevant Keywords, Skills, Qualifications, And Experience.
             </p>
           </article>
         </div>
