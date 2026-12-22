@@ -19,7 +19,6 @@ export default function BuilderHeader({ resumeMode, onBack }) {
             className="vb-header-logo"
           />
           <div className="vb-header-titles">
-            <span className="vb-header-title">VOLTARE</span>
             <span className="vb-header-subtitle">Official Resume Builder</span>
           </div>
         </div>
@@ -38,7 +37,7 @@ export default function BuilderHeader({ resumeMode, onBack }) {
             <path d="M19 12H5" />
             <path d="M12 19l-7-7 7-7" />
           </svg>
-          <span>Back to Formats</span>
+          <span>Back</span>
         </button>
       </div>
     </header>

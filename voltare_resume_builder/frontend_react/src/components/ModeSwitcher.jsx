@@ -8,11 +8,13 @@ export default function ModeSwitcher({ onSelectMode }) {
           type="button"
           className="mode-card mode-card-strict"
           onClick={() => onSelectMode('standard')}
-          aria-label="Select the Voltare Resume Format and start building your resume"
+          aria-label="Select The Voltare Resume Format And Start Building Your Resume"
         >
           <div className="mode-card-header">
             <div className="mode-card-identity">
-              <span className="mode-card-mark" aria-hidden="true">V</span>
+              <span className="mode-card-mark" aria-hidden="true">
+                <img src="/company_logo.png" alt="" className="mode-card-mark-img" />
+              </span>
               <div className="mode-card-heading">
                 <span className="mode-card-eyebrow">Official Format</span>
                 <span className="mode-title">Voltare Resume Format</span>
@@ -23,18 +25,18 @@ export default function ModeSwitcher({ onSelectMode }) {
           <div className="mode-card-content">
             <div className="mode-card-copy">
               <p className="mode-desc">
-                Present Your Experience With Clarity Using Voltare's Official Resume Structure, Thoughtful Spacing, and a Carefully Calibrated A4 Layout.
+                Present Your Experience With Clarity Using Voltare's Official Resume Structure, Thoughtful Spacing, And A Carefully Calibrated A4 Layout.
               </p>
               <p className="mode-hook">
-                Give your experience the clear, confident presentation it deserves.
+                Give Your Experience The Clear, Confident Presentation It Deserves.
               </p>
               <p className="mode-card-audience">
-                <strong>Designed For</strong> Applicants Who Want a Polished Resume that Follows the official Voltare reference.
+                <strong>Designed For</strong> Applicants Who Want A Polished Resume That Follows The Official Voltare Reference.
               </p>
             </div>
           </div>
           <div className="mode-card-footer">
-            <span className="mode-card-footer-note">Consistent structure. Carefully considered presentation.</span>
+            <span className="mode-card-footer-note">Consistent Structure. Carefully Considered Presentation.</span>
             <span className="mode-card-cta">
               Design Your Last Resume
               <span className="mode-card-cta-arrow" aria-hidden="true">→</span>

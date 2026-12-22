@@ -40,9 +40,9 @@ export default function ResumeHome() {
       <main className="resume-home-main">
         <section className="resume-home-intro" aria-labelledby="resume-home-title">
           <span className="resume-home-eyebrow">The Voltare standard</span>
-          <h1 id="resume-home-title">Make a Strong First Impression.</h1>
+          <h1 id="resume-home-title">Make A strong first impression.</h1>
           <p>
-            Create a Polished Resume With a Clear Structure, Refined Spacing, and an A4-ready Layout.
+            Create A polished resume with A clear structure, refined spacing, and an A4-ready layout.
           </p>
         </section>
         <ModeSwitcher onSelectMode={(mode) => navigate(BUILDER_PATHS[mode])} />
@@ -52,7 +52,7 @@ export default function ResumeHome() {
           <span className="resume-home-eyebrow">Built With Purpose</span>
           <h2 id="resume-home-benefits-title">Why You Need This Format</h2>
           <p>
-            A thoughtful structure keeps your experience clear, concise, and easy to review.
+            A Thoughtful Structure Keeps Your Experience Clear, Concise, And Easy to Review.
           </p>
         </div>
         <div className="resume-home-benefits-grid">
@@ -60,22 +60,22 @@ export default function ResumeHome() {
             <span className="resume-home-benefit-number" aria-hidden="true">01</span>
             <h3>A Clear, Single-Page Layout</h3>
             <p>
-              Consistent headings, spacing, and an A4-ready layout make your resume easy to scan.
-              Character limits encourage concise writing, and your finished resume downloads as a
-              single-page PDF.
+              Consistent Headings, Spacing, And An A4-Ready Layout Make Your Resume Easy To Scan.
+              Character Limits Encourage Concise Writing, And Your Finished Resume Downloads As A
+              Single-Page PDF.
             </p>
           </article>
           <article className="resume-home-benefit">
             <span className="resume-home-benefit-number" aria-hidden="true">02</span>
-            <h3>A Structured Professional Profile</h3>
+            <h3>Industry Approved Format</h3>
             <p>
-              Present Your Contact Details, Professional Summary, Skills, and Education in The
-              Official Voltare Order For a Polished, Consistent Profile.
+              Present your contact details, professional summary, skills, and education in the
+              official Voltare order for A polished, consistent profile.
             </p>
           </article>
           <article className="resume-home-benefit">
             <span className="resume-home-benefit-number" aria-hidden="true">03</span>
-            <h3>Projects and Experience</h3>
+            <h3>ATS-Optimized Resume</h3>
             <p>
               Showcase research, projects, and professional experience with space for roles, dates,
               and descriptions. Include at least one project and one experience entry; additional
