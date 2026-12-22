@@ -26,6 +26,14 @@ function HashRedirect() {
     }
   }, [location, navigate]);
 
+  useEffect(() => {
+    const isPrivate = location.pathname.startsWith('/builder') || location.pathname.startsWith('/admin');
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (robotsMeta) {
+      robotsMeta.setAttribute('content', isPrivate ? 'noindex, nofollow' : 'index, follow');
+    }
+  }, [location.pathname]);
+
   return null;
 }
 
