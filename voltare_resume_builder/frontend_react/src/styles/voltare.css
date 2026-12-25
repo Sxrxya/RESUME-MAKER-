@@ -17,10 +17,17 @@
   --font-sc: 'Cormorant SC', 'Georgia', serif;
 }
 
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  text-transform: uppercase;
+}
+
+::placeholder {
+  text-transform: uppercase;
 }
 
 html, body {
@@ -1042,7 +1049,8 @@ h3 {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 16px;
   width: 100%;
   min-height: 36px;
   box-sizing: border-box;
@@ -1051,7 +1059,7 @@ h3 {
 .voltare-footer-text {
   text-align: center;
   flex: 1;
-  padding: 0 48px;
+  padding-left: 180px;
   line-height: 1.6;
 }
 
@@ -1065,12 +1073,18 @@ h3 {
 }
 
 .voltare-footer-brand-corner {
-  position: absolute;
-  right: 0;
-  bottom: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.voltare-footer-support-email {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
 }
 
 .voltare-footer-logo-link {
@@ -1099,7 +1113,7 @@ h3 {
   display: block;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .voltare-footer-inner {
     flex-direction: column;
     gap: 10px;
@@ -1895,15 +1909,21 @@ h3 {
   animation: resume-home-rise 0.65s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
+.resume-home-main,
+.resume-home-main *,
+.resume-home-benefits,
+.resume-home-benefits * {
+  text-transform: none;
+}
+
 .resume-home-eyebrow {
   display: inline-block;
   margin-bottom: 10px;
   color: var(--color-primary);
-  font-family: var(--font-sc);
-  font-size: 11px;
+  font-family: var(--font-serif);
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 2.2px;
-  text-transform: uppercase;
+  letter-spacing: 1.5px;
 }
 
 .resume-home-intro h1 {
@@ -1917,18 +1937,12 @@ h3 {
 }
 
 .resume-home-intro p {
-  max-width: none;
+  max-width: 760px;
   margin: 14px auto 0;
   color: var(--color-muted);
   font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
   font-size: clamp(17px, 1.8vw, 20px);
   line-height: 1.6;
-}
-
-@media (min-width: 680px) {
-  .resume-home-intro p {
-    white-space: nowrap;
-  }
 }
 
 .resume-home .mode-switcher-container {
@@ -2017,13 +2031,17 @@ h3 {
   width: 46px;
   height: 46px;
   place-items: center;
-  border: 1px solid rgba(125, 17, 40, 0.15);
-  border-radius: 12px;
-  background: rgba(125, 17, 40, 0.06);
-  color: var(--color-primary);
-  font-family: var(--font-sc);
-  font-size: 23px;
-  font-weight: 700;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.mode-card-mark-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .mode-card-heading {
@@ -2036,15 +2054,15 @@ h3 {
 .resume-home .mode-card-eyebrow {
   color: var(--color-muted);
   font-family: var(--font-sc);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  letter-spacing: 0.8px;
 }
 
 .resume-home .mode-title {
   color: var(--color-text);
-  font-size: clamp(24px, 2.6vw, 30px);
+  font-family: var(--font-sc);
+  font-size: clamp(26px, 2.8vw, 33px);
   line-height: 1.15;
 }
 
@@ -2059,8 +2077,9 @@ h3 {
   border-color: rgba(125, 17, 40, 0.18);
   background: #f8ecee;
   color: var(--color-primary);
-  font-size: 13px;
-  letter-spacing: 1px;
+  font-family: var(--font-sc);
+  font-size: 14px;
+  letter-spacing: 0.4px;
 }
 
 .resume-home .mode-card-strict .mode-card-content {
@@ -2070,24 +2089,24 @@ h3 {
 .resume-home .mode-desc {
   margin-bottom: 14px;
   color: #584b47;
-  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
-  font-size: 19px;
+  font-family: var(--font-sc);
+  font-size: 21px;
   line-height: 1.65;
 }
 
 .resume-home .mode-hook {
   margin: 0 0 18px;
   color: var(--color-primary);
-  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
-  font-size: 18px;
+  font-family: var(--font-sc);
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.4;
 }
 
 .resume-home .mode-card-audience {
   color: var(--color-muted);
-  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
-  font-size: 16px;
+  font-family: var(--font-sc);
+  font-size: 17px;
   line-height: 1.6;
 }
 
@@ -2096,9 +2115,8 @@ h3 {
   margin-bottom: 3px;
   color: var(--color-primary);
   font-family: var(--font-sc);
-  font-size: 13px;
-  letter-spacing: 1.1px;
-  text-transform: uppercase;
+  font-size: 15px;
+  letter-spacing: 0.4px;
 }
 
 .resume-home .mode-card-highlights {
@@ -2143,8 +2161,8 @@ h3 {
 
 .mode-card-footer-note {
   color: var(--color-muted);
-  font-family: 'Cormorant Garamond', 'Cormorant SC', 'Georgia', serif;
-  font-size: 14px;
+  font-family: var(--font-sc);
+  font-size: 15px;
   letter-spacing: 0.15px;
 }
 
@@ -2159,10 +2177,9 @@ h3 {
   box-shadow: 0 5px 13px rgba(125, 17, 40, 0.18);
   color: #fff;
   font-family: var(--font-sc);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
+  letter-spacing: 0.4px;
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -2269,8 +2286,6 @@ h3 {
   .mode-card-mark {
     width: 40px;
     height: 40px;
-    border-radius: 10px;
-    font-size: 20px;
   }
 
   .resume-home .mode-title {
