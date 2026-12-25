@@ -94,6 +94,9 @@ PHONE_LINE_PATTERN = re.compile(PHONE_PATTERN.pattern.replace(r"\s", r"[^\S\r\n]
     r"[-.[^\S\r\n]]", r"(?:[-.]|[^\S\r\n])"
 ))
 
+# Tolerates a space before the line break, as PDFs store widely spaced or wrapped numbers.
+PHONE_WRAPPED_PATTERN = re.compile(PHONE_PATTERN.pattern.replace(r"[-.\s]", r"(?:[-.]|\s{1,2})"))
+
 YEAR_RANGE_PATTERN = re.compile(
     r'\s*(?:19|20)\d{2}(?:[\s.,/\-\u2013\u2014\u2212]*(?:(?:19|20)\d{2}|\d{2}))*\s*'
 )
@@ -110,9 +113,12 @@ def _phone_mask_start(val: str) -> int:
 
 
 def mask_phone_number(val: str) -> str:
-    """Hide the last five digits, keeping any country code: 9876543210 -> 98765xxxxx."""
+    """
+    Hide the last five digits, keeping any country code, with no spaces:
+    +91 98765 43210 -> +9198765xxxxx.
+    """
     if sum(c.isdigit() for c in val) >= 7:
-        return val[:_phone_mask_start(val)] + PHONE_MASK_SUFFIX
+        return "".join(val[:_phone_mask_start(val)].split()) + PHONE_MASK_SUFFIX
     return val
 
 
@@ -163,17 +169,18 @@ def find_entity_spans(
         if not is_year_range(raw):
             add("phone", start, start + len(raw.strip()))
 
-    for m in PHONE_LINE_PATTERN.finditer(text):
-        add_phone(m)
-    # A number wrapped onto a second line.
-    for m in PHONE_PATTERN.finditer(text):
+    # A number wrapped onto a second line, where neither part is complete.
+    for m in PHONE_WRAPPED_PATTERN.finditer(text):
         pieces = m.group(0).strip().splitlines()
         if (
             len(pieces) > 1
             and sum(c.isdigit() for c in m.group(0)) >= 10
+            and all(sum(c.isdigit() for c in piece) < 10 for piece in pieces)
             and not any(is_year_range(piece) for piece in pieces)
         ):
             add_phone(m)
+    for m in PHONE_LINE_PATTERN.finditer(text):
+        add_phone(m)
 
     return sorted(spans, key=lambda span: span[1])
 
@@ -380,6 +387,17 @@ def _page_characters(page) -> Tuple[str, List[Optional[Dict[str, Any]]]]:
     flags = fitz.TEXTFLAGS_RAWDICT & ~fitz.TEXT_PRESERVE_LIGATURES
     for block in page.get_text("rawdict", flags=flags).get("blocks", []):
         for line in block.get("lines", []):
+            first = next((c for s in line["spans"] for c in s["chars"]), None)
+            if first and len(chars) > 1 and text[-2].isspace() and chars[-2]:
+                # Widely spaced words are reported as separate lines; rejoin them.
+                last = chars[-2]
+                gap = first["bbox"][0] - last["rect"].x1
+                if (
+                    abs(first["origin"][1] - last["origin"].y) < 0.5
+                    and 0 <= gap <= last["span"]["size"] * 1.5
+                ):
+                    text.pop()
+                    chars.pop()
             for span in line.get("spans", []):
                 for char in span.get("chars", []):
                     # Keep one text position per entry so offsets stay aligned.
@@ -435,18 +453,242 @@ def _base_font(span: Dict[str, Any], page_fonts: str) -> str:
     return family[bold + 2 * italic]
 
 
-def _right_limit(page, chars, hidden_ids, first) -> float:
-    """X position the mask must not pass: the next remaining text on its line."""
-    rect = first["rect"]
-    middle = (rect.y0 + rect.y1) / 2
-    limit = page.rect.x1
-    for index, char in enumerate(chars):
-        if char is None or index in hidden_ids or char["c"].isspace():
-            continue
-        other = char["rect"]
-        if other.y0 < middle < other.y1 and other.x0 > rect.x0:
-            limit = min(limit, other.x0)
-    return limit
+class _LineLayout:
+    """
+    One line of text containing masks. PDF text has fixed positions, so a mask
+    of a different width would leave a hole or an overlap; this works out where
+    each part of the line belongs once the masks are in place.
+    """
+
+    def __init__(
+        self, page, chars, anchor, labels, dropped, entity_of, drawings, graphics, page_fonts
+    ):
+        self.chars = chars
+        size = chars[anchor]["span"]["size"]
+        self.baseline = chars[anchor]["origin"].y
+        middle = self.baseline - size * 0.25
+        band = sorted(
+            (
+                i for i, char in enumerate(chars)
+                if char and abs(char["origin"].y - self.baseline) <= size * 0.3
+            ),
+            key=lambda i: chars[i]["origin"].x,
+        )
+        solid = [i for i in band if not chars[i]["c"].isspace()]
+
+        # Stop at wide gaps (other columns) and at icons, which stay where they are.
+        def connected(a, b):
+            if a in entity_of and entity_of[a] == entity_of.get(b):
+                return True
+            left, right = chars[a]["rect"].x1, chars[b]["rect"].x0
+            return right - left <= size * 1.5 and not any(
+                rect.y0 < middle < rect.y1 and rect.x0 >= left - 1 and rect.x1 <= right + 1
+                for rect in graphics
+            )
+
+        first = last = solid.index(anchor)
+        while first > 0 and connected(solid[first - 1], solid[first]):
+            first -= 1
+        while last < len(solid) - 1 and connected(solid[last], solid[last + 1]):
+            last += 1
+        self.members = band[band.index(solid[first]):band.index(solid[last]) + 1]
+        self.x0 = chars[solid[first]]["origin"].x
+        self.x1 = chars[solid[last]]["rect"].x1
+
+        # Split into original pieces and masks. A mask with no label takes no room.
+        self.items = []
+        previous = object()
+        for i in self.members:
+            key = labels[i][0] if i in labels else ("drop" if i in dropped else None)
+            if key != previous:
+                self.items.append({
+                    "ids": [], "masked": key is not None,
+                    "label": "", "x0": chars[i]["origin"].x,
+                })
+                previous = key
+            item = self.items[-1]
+            item["ids"].append(i)
+            item["x1"] = max(item.get("x1", item["x0"]), chars[i]["rect"].x1)
+            if i in labels and labels[i][1]:
+                item["label"] = labels[i][1]
+                item["span"] = chars[i]["span"]
+        for item in self.items:
+            item["width"] = 0 if item["masked"] else item["x1"] - item["x0"]
+            if item["label"]:
+                item["font"] = _base_font(item["span"], page_fonts)
+                item["size"] = item["span"]["size"]
+                item["width"] = fitz.get_text_length(
+                    item["label"], fontname=item["font"], fontsize=item["size"]
+                )
+
+        # Horizontal limits: the page content, or neighbouring text on this line.
+        boxes = [char["rect"] for char in chars if char and not char["c"].isspace()]
+        boxes += [
+            drawing["rect"] for drawing in drawings
+            if drawing["rect"].width < page.rect.width * 0.97
+        ]
+        content_x0 = max(min(box.x0 for box in boxes), page.rect.x0)
+        content_x1 = min(max(box.x1 for box in boxes), page.rect.x1)
+        low = chars[solid[first - 1]]["rect"].x1 + size * 0.5 if first else content_x0
+        high = (
+            chars[solid[last + 1]]["rect"].x0 - size * 0.5
+            if last < len(solid) - 1 else content_x1
+        )
+
+        # Keep the line's own alignment.
+        center = (self.x0 + self.x1) / 2
+        alone = len(solid) == last - first + 1
+        indented = self.x0 > content_x0 + 2
+        centers = ((content_x0 + content_x1) / 2, (page.rect.x0 + page.rect.x1) / 2)
+        if alone and indented and any(abs(center - x) <= 3 for x in centers):
+            room = 2 * min(center - low, high - center)
+            anchor_at = 0.5
+        elif indented and abs(self.x1 - content_x1) <= 1.5:
+            room = self.x1 - low
+            anchor_at = 1.0
+        else:
+            room = high - self.x0
+            anchor_at = 0.0
+        room = max(room, self.x1 - self.x0)
+
+        gaps = [
+            0 if a["masked"] and not a["label"] else b["x0"] - a["x1"]
+            for a, b in zip(self.items, self.items[1:])
+        ] + [0]
+        mask_width = sum(item["width"] for item in self.items if item["masked"])
+        fixed = sum(gaps) + sum(item["width"] for item in self.items if not item["masked"])
+        if mask_width and fixed + mask_width > room > fixed:
+            scale = (room - fixed) / mask_width
+            for item in self.items:
+                if item["label"]:
+                    item["size"] *= scale
+                    item["width"] *= scale
+            mask_width *= scale
+
+        x = self.x0 + (self.x1 - self.x0 - fixed - mask_width) * anchor_at
+        for item, gap in zip(self.items, gaps):
+            item["new_x"] = x
+            x += item["width"] + gap
+
+        self.top = min(chars[i]["rect"].y0 for i in self.members)
+        self.bottom = max(chars[i]["rect"].y1 for i in self.members)
+        self.underlines = [
+            drawing for drawing in drawings
+            if drawing["rect"].height <= 2 < drawing["rect"].width
+            and self.x0 - 1 <= drawing["rect"].x0
+            and drawing["rect"].x1 <= self.x1 + 1
+            and self.baseline - 0.5 <= drawing["rect"].y0
+            and drawing["rect"].y1 <= self.bottom + 2
+        ]
+
+    def item_at(self, x: float) -> Dict[str, Any]:
+        found = self.items[0]
+        for item in self.items:
+            if item["x0"] <= x:
+                found = item
+        return found
+
+    def move_x(self, x: float) -> float:
+        """Where a horizontal position on the original line ends up."""
+        item = self.item_at(x)
+        if not item["masked"]:
+            return x + item["new_x"] - item["x0"]
+        share = (x - item["x0"]) / max(item["x1"] - item["x0"], 0.01)
+        return item["new_x"] + min(max(share, 0), 1) * item["width"]
+
+    def move_rect(self, rect: fitz.Rect) -> Optional[fitz.Rect]:
+        """Follow a link's area to its new place; None if it is not on this line."""
+        if not (
+            self.top <= (rect.y0 + rect.y1) / 2 <= self.bottom
+            and rect.x0 < self.x1 and rect.x1 > self.x0
+        ):
+            return None
+        return fitz.Rect(self.move_x(rect.x0), rect.y0, self.move_x(rect.x1), rect.y1)
+
+    def draw(self, page, pieces_doc, piece_pages) -> None:
+        """Draw the line left to right, so its text also reads continuously."""
+        for item in self.items:
+            if item["label"]:
+                page.insert_text(
+                    (item["new_x"], self.baseline),
+                    item["label"],
+                    fontsize=item["size"],
+                    fontname=item["font"],
+                    color=_rgb(item["span"]),
+                )
+            elif not item["masked"]:
+                shift = item["new_x"] - item["x0"]
+                clip = fitz.Rect(
+                    item["x0"] - 3, self.top - 3, item["x1"] + 3, self.bottom + 3
+                ) & page.rect
+                page.show_pdf_page(
+                    clip + (shift, 0, shift, 0),
+                    pieces_doc,
+                    piece_pages[item["ids"][0]],
+                    clip=clip,
+                )
+
+        drawn = set()
+        for line in self.underlines:
+            rect = line["rect"]
+            left, right = self.item_at(rect.x0 + 0.5), self.item_at(rect.x1 - 0.5)
+            x0, x1 = self.move_x(rect.x0), self.move_x(rect.x1)
+            if left["label"]:
+                x0 = left["new_x"]
+            if right["label"]:
+                x1 = right["new_x"] + right["width"]
+            y = (rect.y0 + rect.y1) / 2
+            if (x0, x1, y) in drawn or x1 <= x0:
+                continue
+            drawn.add((x0, x1, y))
+            page.draw_line(
+                (x0, y), (x1, y),
+                color=line.get("fill") or line.get("color") or (0, 0, 0),
+                width=rect.height or line.get("width") or 0.5,
+            )
+
+
+def _redact_characters(page, chars, indices) -> None:
+    """Remove exactly these characters, leaving images and line art alone."""
+    selected = set(indices)
+    for rect in _line_rects([
+        char if i in selected else None for i, char in enumerate(chars)
+    ]):
+        # Stay inside the glyph boxes so neighbouring text is not removed.
+        inset_x = min(0.5, rect.width * 0.1)
+        inset_y = rect.height * 0.35
+        page.add_redact_annot(
+            rect + (inset_x, inset_y, -inset_x, -inset_y), fill=False, cross_out=False
+        )
+    page.apply_redactions(
+        images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE
+    )
+
+
+def _isolate_pieces(source, page_number: int, chars, layouts) -> Dict[int, int]:
+    """
+    Make a page holding only one piece of original text, for each piece, so it
+    can be placed again with its own font. Nothing else is left on those pages.
+    """
+    pages = {}
+    for layout in layouts:
+        for item in layout.items:
+            if item["masked"]:
+                continue
+            source.fullcopy_page(page_number)
+            page = source[-1]
+            kept = set(item["ids"])
+            _redact_characters(
+                page, chars, [i for i, char in enumerate(chars) if char and i not in kept]
+            )
+            page.add_redact_annot(page.rect, fill=False, cross_out=False)
+            page.apply_redactions(
+                images=fitz.PDF_REDACT_IMAGE_REMOVE,
+                graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED,
+                text=fitz.PDF_REDACT_TEXT_NONE,
+            )
+            pages[item["ids"][0]] = page.number
+    return pages
 
 
 def _rgb(span: Dict[str, Any]) -> Tuple[float, ...]:
@@ -454,46 +696,15 @@ def _rgb(span: Dict[str, Any]) -> Tuple[float, ...]:
     return tuple(((color >> shift) & 255) / 255.0 for shift in (16, 8, 0))
 
 
-def _underline_parts(drawings, chars) -> List[Dict[str, Any]]:
-    """Find thin lines drawn only under these characters, not under other text."""
-    chars = [char for char in chars if char]
-    left = min(char["rect"].x0 for char in chars) - 1
-    right = max(char["rect"].x1 for char in chars) + 1
-    top = chars[0]["origin"].y - 0.5
-    bottom = chars[0]["rect"].y1 + 2
-    return [
-        drawing for drawing in drawings
-        if left <= drawing["rect"].x0 < drawing["rect"].x1 <= right
-        and top <= drawing["rect"].y0 <= drawing["rect"].y1 <= bottom
-        and drawing["rect"].height <= 2
-    ]
-
-
-def _resize_underlines(page, underlines) -> None:
-    """Fit underlines of masked details to the width of their masks."""
-    underlines = [(parts, area) for parts, area in underlines if parts]
-    if not underlines:
-        return
-    for parts, _ in underlines:
-        for part in parts:
-            page.add_redact_annot(
-                part["rect"] + (-0.5, -0.5, 0.5, 0.5), fill=False, cross_out=False
-            )
-    page.apply_redactions(
-        images=fitz.PDF_REDACT_IMAGE_NONE,
-        graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
-        text=fitz.PDF_REDACT_TEXT_NONE,
-    )
-    for parts, area in underlines:
-        first = parts[0]
-        color = first.get("fill") or first.get("color") or (0, 0, 0)
-        thickness = first["rect"].height or first.get("width") or 0.5
-        middle = (first["rect"].y0 + first["rect"].y1) / 2
-        page.draw_line(
-            (min(part["rect"].x0 for part in parts), middle),
-            (area.x1, middle),
-            color=color,
-            width=thickness,
+def _remove_underlines(page, layouts) -> None:
+    rects = [line["rect"] for layout in layouts for line in layout.underlines]
+    for rect in rects:
+        page.add_redact_annot(rect + (-0.5, -0.5, 0.5, 0.5), fill=False, cross_out=False)
+    if rects:
+        page.apply_redactions(
+            images=fitz.PDF_REDACT_IMAGE_NONE,
+            graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
+            text=fitz.PDF_REDACT_TEXT_NONE,
         )
 
 
@@ -504,6 +715,7 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
     stats = _new_stats()
     normalized_bytes, expected_page_count = normalize_pdf(file_bytes)
     doc = fitz.open(stream=normalized_bytes, filetype="pdf")
+    pieces_doc = fitz.open(stream=normalized_bytes, filetype="pdf")
     originals_by_page = {}
     expected_links_by_page = {}
 
@@ -525,49 +737,48 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
         spans = find_entity_spans(text, handle_spans)
         originals_by_page[page.number] = {text[start:end] for _, start, end, _ in spans}
 
-        # The visible digits of a phone number stay untouched in the document;
-        # only the characters being hidden are removed.
-        replacements = []
-        hidden_ids = set()
-        for ent_type, start, end, masked in spans:
+        # Lay out every line that contains a mask. The visible digits of a phone
+        # number keep their own font; only hidden characters are replaced.
+        labels = {}
+        dropped = set()
+        entity_of = {}
+        for index, (ent_type, start, end, masked) in enumerate(spans):
             kept = _phone_mask_start(text[start:end]) if ent_type == "phone" else 0
-            hidden = [i for i in range(start + kept, end) if chars[i]]
-            hidden_ids.update(hidden)
-            replacements.append((ent_type, start, start + kept, hidden, masked[kept:]))
-            for rect in _line_rects(chars[start + kept:end]):
-                # Stay inside the glyph boxes so neighbouring text is not removed.
-                inset_x = min(0.5, rect.width * 0.1)
-                inset_y = rect.height * 0.35
-                page.add_redact_annot(
-                    rect + (inset_x, inset_y, -inset_x, -inset_y),
-                    fill=False,
-                    cross_out=False,
-                )
-
-        # Plan each mask on the baseline, and in the size and colour, of the original.
-        drawings = page.get_drawings() if replacements else []
-        page_fonts = " ".join(font[3] for font in page.get_fonts()).lower()
-        masks = []
-        masked_areas = []
-        underlines = []
-        for ent_type, start, visible_end, hidden, label in replacements:
-            first = chars[hidden[0]]
-            span = first["span"]
-            fontname = _base_font(span, page_fonts)
-            fontsize = span["size"]
-            width = fitz.get_text_length(label, fontname=fontname, fontsize=fontsize)
-            room = _right_limit(page, chars, hidden_ids, first) - first["origin"].x
-            if 0 < room < width:
-                fontsize *= room / width
-                width = room
-            masks.append((first["origin"], label, fontsize, fontname, _rgb(span)))
-            area = fitz.Rect(first["rect"])
-            area.x1 = area.x0 + width
-            for rect in _line_rects(chars[start:visible_end])[-1:]:
-                area.include_rect(rect)
-            masked_areas.append((ent_type, area))
-            underlines.append((_underline_parts(drawings, chars[start:hidden[-1] + 1]), area))
+            if kept and abs(chars[start]["origin"].y - chars[end - 1]["origin"].y) > 1:
+                kept = 0  # Wrapped onto a second line: write the whole mask on the first.
+            entity_of.update((i, index) for i in range(start, end) if chars[i])
+            dropped.update(
+                i for i in range(start, start + kept) if chars[i] and text[i].isspace()
+            )
+            label = PHONE_MASK_SUFFIX if kept else masked
+            for i in range(start + kept, end):
+                if chars[i]:
+                    labels[i] = (index, label)
+                    label = ""
             _count(stats, ent_type)
+
+        drawings = page.get_drawings() if spans else []
+        graphics = [drawing["rect"] for drawing in drawings]
+        if spans:
+            graphics += [fitz.Rect(image["bbox"]) for image in page.get_image_info()]
+        page_fonts = " ".join(font[3] for font in page.get_fonts()).lower()
+        layouts = []
+        line_of = {}
+        for i in sorted(labels):
+            if i not in line_of and not text[i].isspace():
+                layout = _LineLayout(
+                    page, chars, i, labels, dropped, entity_of,
+                    drawings, graphics, page_fonts,
+                )
+                layouts.append(layout)
+                line_of.update((member, layout) for member in layout.members)
+
+        masked_areas = []
+        for ent_type, start, end, _ in spans:
+            layout = line_of[start]
+            line = [i for i in range(start, end) if line_of.get(i) is layout]
+            original_area = _line_rects([chars[i] for i in line])[0]
+            masked_areas.append((ent_type, original_area, layout.move_rect(original_area)))
 
         # Redirect links before removing text: redactions can delete link
         # annotations and leave the remaining ones without a usable reference.
@@ -576,7 +787,7 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
             rect = fitz.Rect(link["from"])
             overlaps = [
                 (abs(rect & area), ent_type)
-                for ent_type, area in masked_areas
+                for ent_type, area, _ in masked_areas
                 if rect.intersects(area)
             ]
             ent_type = (
@@ -584,15 +795,21 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
                 else _classify_target(_external_target(link))
             )
             destination = _destination(ent_type)
+            for layout in layouts:
+                moved = layout.move_rect(rect)
+                if moved:
+                    rect = moved
+                    break
             final_links.append((rect, destination))
             if link.get("uri"):
+                link["from"] = rect
                 link["uri"] = destination
                 page.update_link(link)
             else:
                 page.delete_link(link)
 
         # Details that were plain text, or shared one wide link, get their own link.
-        for ent_type, area in masked_areas:
+        for ent_type, _, area in masked_areas:
             destination = _destination(ent_type)
             covered = any(
                 uri == destination and abs(rect & area) >= abs(area) * 0.5
@@ -602,16 +819,12 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
             if not covered:
                 final_links.append((area, destination))
 
-        if replacements:
-            page.apply_redactions(
-                images=fitz.PDF_REDACT_IMAGE_NONE,
-                graphics=fitz.PDF_REDACT_LINE_ART_NONE,
-            )
-            _resize_underlines(page, underlines)
-            for origin, label, fontsize, fontname, color in masks:
-                page.insert_text(
-                    origin, label, fontsize=fontsize, fontname=fontname, color=color
-                )
+        if layouts:
+            piece_pages = _isolate_pieces(pieces_doc, page.number, chars, layouts)
+            _redact_characters(page, chars, line_of)
+            _remove_underlines(page, layouts)
+            for layout in layouts:
+                layout.draw(page, pieces_doc, piece_pages)
 
         # Add the new links and restore any that the redactions removed.
         present = [(link["from"], link.get("uri")) for link in page.get_links()]
@@ -632,6 +845,7 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
 
     output_stream = doc.tobytes(garbage=4, deflate=True)
     doc.close()
+    pieces_doc.close()
     _verify_masked_pdf(
         output_stream,
         expected_page_count,

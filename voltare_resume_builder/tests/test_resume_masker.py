@@ -29,7 +29,7 @@ PHONE_URL = "https://www.voltare.in/university"
 EMAIL_URL = "mailto:connect@voltare.in"
 LINKEDIN_URL = "https://www.linkedin.com/company/voltaretalent"
 GITHUB_URL = "https://www.voltare.in/"
-MASKS = ("+1 415 55xxxxx", "xxxx@gmail.com", "Linxxxin", "gitxxhubxxx")
+MASKS = ("+141555xxxxx", "xxxx@gmail.com", "Linxxxin", "gitxxhubxxx")
 
 
 def _admin_auth_headers(client):
@@ -43,9 +43,7 @@ def _admin_auth_headers(client):
 
 
 def _each_mask_appears_once(text):
-    # Extraction may put whitespace between the kept digits and their mask.
-    compact = "".join(text.split())
-    return all(compact.count(mask.replace(" ", "")) == 1 for mask in MASKS)
+    return all(text.count(mask) == 1 for mask in MASKS)
 
 
 def _create_pdf(text):
@@ -89,7 +87,7 @@ def test_pdf_masks_phone_email_and_profile_urls():
 
     masked_bytes, stats = mask_pdf(_create_pdf(original))
     document = fitz.open(stream=masked_bytes, filetype="pdf")
-    masked_text = document[0].get_text(sort=True)
+    masked_text = document[0].get_text()
     document.close()
 
     assert "alex@example.com" not in masked_text
@@ -352,9 +350,9 @@ def test_docx_masks_keep_original_font_size_and_are_clickable():
     masked_bytes, _ = mask_docx(source.getvalue())
     masked_paragraph = Document(io.BytesIO(masked_bytes)).paragraphs[0]
 
-    assert masked_paragraph.text == "Email: xxxx@gmail.com ; Phone: +1 415 55xxxxx"
+    assert masked_paragraph.text == "Email: xxxx@gmail.com ; Phone: +141555xxxxx"
     links = [(link.text, link.address) for link in masked_paragraph.hyperlinks]
-    assert links == [("xxxx@gmail.com", EMAIL_URL), ("+1 415 55xxxxx", PHONE_URL)]
+    assert links == [("xxxx@gmail.com", EMAIL_URL), ("+141555xxxxx", PHONE_URL)]
     runs = masked_paragraph.runs + [
         run for link in masked_paragraph.hyperlinks for run in link.runs
     ]
@@ -411,7 +409,7 @@ def test_admin_can_permanently_remove_processed_resume():
     download_response = client.get(result["download_url"], headers=headers)
     assert download_response.status_code == 200
     downloaded = fitz.open(stream=download_response.content, filetype="pdf")
-    downloaded_text = downloaded[0].get_text(sort=True)
+    downloaded_text = downloaded[0].get_text()
     downloaded.close()
     assert "alex@example.com" not in downloaded_text
     assert "2021-2025" in downloaded_text
@@ -440,7 +438,7 @@ def test_admin_can_permanently_remove_processed_resume():
 @pytest.mark.parametrize("original, expected", [
     ("9876543210", "98765xxxxx"),
     ("98765 43210", "98765xxxxx"),
-    ("+91 9876543210", "+91 98765xxxxx"),
+    ("+91 9876543210", "+9198765xxxxx"),
     ("2025\n9876543210", "2025\n98765xxxxx"),
     ("a@gmail.com", "xxxx@gmail.com"),
     ("xxxx@gmail.com", "xxxx@gmail.com"),
@@ -556,3 +554,74 @@ def test_pdf_link_kept_when_neighbouring_link_text_is_redacted():
     assert sorted(link["uri"] for link in masked[0].get_links()) == sorted(
         [EMAIL_URL, LINKEDIN_URL, REDIRECT_URL]
     )
+
+
+LONG_LINKEDIN = "https://www.linkedin.com/in/alex-smith-712a192b5/"
+
+
+def _contact_line_pdf(align):
+    """A contact line written the way browsers and Word do, above a full-width rule."""
+    parts = ["Lucknow, India | ", LONG_LINKEDIN, " | +919555412345 |"]
+    width = fitz.get_text_length("".join(parts), fontsize=10)
+    x = {"left": 40, "center": 300 - width / 2, "right": 560 - width}[align]
+    document = fitz.open()
+    page = document.new_page(width=600)
+    page.draw_line((40, 90), (560, 90))
+    page.insert_text((40, 110), "Body text")
+    for part in parts:
+        page.insert_text((x, 72), part, fontsize=10)
+        end = x + fitz.get_text_length(part, fontsize=10)
+        if part == LONG_LINKEDIN:
+            page.insert_link({
+                "kind": fitz.LINK_URI,
+                "from": fitz.Rect(x, 62, end, 75),
+                "uri": LONG_LINKEDIN,
+            })
+        x = end
+    return document.tobytes()
+
+
+@pytest.mark.parametrize("align", ["left", "center", "right"])
+def test_pdf_masked_line_has_no_gaps_and_keeps_its_alignment(align):
+    masked_bytes, _ = mask_pdf(_contact_line_pdf(align))
+    page = fitz.open(stream=masked_bytes, filetype="pdf")[0]
+    line = "Lucknow, India | Linxxxin | +9195554xxxxx |"
+    assert line in page.get_text()
+
+    words = [word for word in page.get_text("words") if word[3] < 90]
+    left, right = min(word[0] for word in words), max(word[2] for word in words)
+    assert right - left == pytest.approx(fitz.get_text_length(line, fontsize=10), abs=1)
+    position = {"left": left - 40, "center": (left + right) / 2 - 300, "right": right - 560}
+    assert position[align] == pytest.approx(0, abs=1)
+
+    for link in page.get_links():
+        label = page.get_textbox(link["from"]).strip(" |\n")
+        assert (label, link["uri"]) in [
+            ("Linxxxin", LINKEDIN_URL), ("+9195554xxxxx", PHONE_URL)
+        ]
+    assert len(page.get_links()) == 2
+
+
+def test_pdf_masking_does_not_move_other_columns():
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "alexander.smith@example.com")
+    page.insert_text((400, 72), "Experience")
+    masked_bytes, _ = mask_pdf(document.tobytes())
+    masked = fitz.open(stream=masked_bytes, filetype="pdf")
+    assert masked[0].search_for("Experience")[0].x0 == pytest.approx(400, abs=0.5)
+
+
+@pytest.mark.parametrize("positions", [
+    [(72, 72), (105, 72), (170, 72)],   # stretched by justified text
+    [(72, 72), (100, 72), (72, 90)],    # wrapped onto a second line
+])
+def test_pdf_split_phone_number_is_masked_on_one_line(positions):
+    document = fitz.open()
+    page = document.new_page()
+    for position, part in zip(positions, ("+91 ", "95554 ", "12345")):
+        page.insert_text(position, part)
+    masked_bytes, stats = mask_pdf(document.tobytes())
+    masked = fitz.open(stream=masked_bytes, filetype="pdf")
+    assert masked[0].get_text().strip() == "+9195554xxxxx"
+    assert stats["phone_numbers"] == 1
