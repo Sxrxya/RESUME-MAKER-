@@ -515,7 +515,8 @@ def admin_logout(token: str = Depends(require_admin_token)):
 async def mask_resumes_endpoint(files: List[UploadFile] = File(...)):
     """
     Upload between 1 and 10 resumes (PDF, DOCX) and automatically mask personal information:
-    - Phone numbers, LinkedIn, email, and GitHub details are replaced with "XXXX" at 10 pt.
+    - Phone 98765xxxxx, email xxxx@gmail.com, LinkedIn Linxxxin, GitHub gitxxhubxxx.
+    - Each masked detail links to its own Voltare destination.
     """
     if not files or len(files) == 0:
         raise HTTPException(status_code=400, detail="No resume files uploaded. Please upload at least 1 file.")

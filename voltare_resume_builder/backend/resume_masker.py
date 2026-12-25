@@ -1,11 +1,15 @@
 """
 Resume Masking Engine for Voltare Resume Builder
 Supports PDF and DOCX anonymization while preserving document layout and
-surrounding formatting. Mask replacements use a fixed 10-point size.
+surrounding formatting. Masks keep the size, colour and position of the text
+they replace.
 
-Masking Requirements:
-- Phone Number, LinkedIn Profile, Email Address, and GitHub Profile: Replace each
-  detected detail with exactly "XXXX" using a 10-point mask.
+Masking rules (visible text -> click destination):
+- Phone:    9876543210 -> 98765xxxxx   -> voltare.in/university
+- Email:    xxxx@gmail.com             -> mailto:connect@voltare.in
+- LinkedIn: Linxxxin                   -> Voltare LinkedIn company page
+- GitHub:   gitxxhubxxx                -> voltare.in
+Any other external link is redirected to voltare.in.
 """
 
 import copy
@@ -27,8 +31,28 @@ from docx.oxml.ns import qn
 
 logger = logging.getLogger(__name__)
 
-MASK_REPLACEMENT = "XXXX"
-MASK_FONT_SIZE_PT = 10.0
+EMAIL_MASK = "xxxx@gmail.com"
+LINKEDIN_MASK = "Linxxxin"
+GITHUB_MASK = "gitxxhubxxx"
+PHONE_MASK_SUFFIX = "xxxxx"
+
+MASKED_LINK_REDIRECT_URL = "https://www.voltare.in/"
+LINK_DESTINATIONS = {
+    "phone": "https://www.voltare.in/university",
+    "email": "mailto:connect@voltare.in",
+    "linkedin": "https://www.linkedin.com/company/voltaretalent",
+    "github": "https://www.voltare.in/",
+}
+
+STAT_KEYS = {
+    "email": "emails",
+    "linkedin": "linkedin_profiles",
+    "github": "github_profiles",
+    "phone": "phone_numbers",
+}
+
+# (entity_type, start, end, masked_text) offsets into a piece of text
+EntitySpan = Tuple[str, int, int, str]
 
 
 class PDFProcessingError(Exception):
@@ -59,23 +83,36 @@ GITHUB_PATTERN = re.compile(
     re.IGNORECASE
 )
 
-MASKED_LINK_REDIRECT_URL = "https://www.voltare.in/"
-
 # Phone pattern matching domestic and international formats with optional separators
 PHONE_PATTERN = re.compile(
     r'(\+?\d{1,4}[-.\s]?)?\(?\d{2,5}\)?[-.\s]?\d{2,5}[-.\s]?\d{2,5}(?:[-.\s]?\d{1,5})?'
 )
 
+# The same pattern confined to one line, so a number is not merged with digits
+# (such as a year) on the line above it.
+PHONE_LINE_PATTERN = re.compile(PHONE_PATTERN.pattern.replace(r"\s", r"[^\S\r\n]").replace(
+    r"[-.[^\S\r\n]]", r"(?:[-.]|[^\S\r\n])"
+))
+
 YEAR_RANGE_PATTERN = re.compile(
     r'\s*(?:19|20)\d{2}(?:[\s.,/\-\u2013\u2014\u2212]*(?:(?:19|20)\d{2}|\d{2}))*\s*'
 )
 
+PROFILE_HANDLE_PATTERN = re.compile(
+    r'(linkedin\.com/in|github\.com)/([^/?#\s]+)', re.IGNORECASE
+)
+
+
+def _phone_mask_start(val: str) -> int:
+    """Offset where the hidden part of a phone number begins (its last five digits)."""
+    digits = [i for i, c in enumerate(val) if c.isdigit()]
+    return digits[-6] + 1
+
 
 def mask_phone_number(val: str) -> str:
-    """Replace a phone number with the fixed mask."""
-    digits = [i for i, c in enumerate(val) if c.isdigit()]
-    if len(digits) >= 7:
-        return MASK_REPLACEMENT
+    """Hide the last five digits, keeping any country code: 9876543210 -> 98765xxxxx."""
+    if sum(c.isdigit() for c in val) >= 7:
+        return val[:_phone_mask_start(val)] + PHONE_MASK_SUFFIX
     return val
 
 
@@ -84,139 +121,104 @@ def is_year_range(val: str) -> bool:
     return bool(YEAR_RANGE_PATTERN.fullmatch(val))
 
 
-def mask_email_address(user: str, domain: str) -> str:
-    """Replace an email address with the fixed mask."""
-    return MASK_REPLACEMENT
+def _new_stats() -> Dict[str, int]:
+    return {**{key: 0 for key in STAT_KEYS.values()}, "total_masked": 0}
 
 
-def mask_linkedin_url(prefix: str, user: str, suffix: str) -> str:
-    """Replace a LinkedIn profile with the fixed mask."""
-    return MASK_REPLACEMENT
+def _count(stats: Dict[str, int], ent_type: str) -> None:
+    stats[STAT_KEYS[ent_type]] += 1
+    stats["total_masked"] += 1
 
 
-def mask_github_url(prefix: str, user: str, suffix: str) -> str:
-    """Replace a GitHub profile with the fixed mask."""
-    return MASK_REPLACEMENT
+def find_entity_spans(
+    text: str, extra: Optional[List[EntitySpan]] = None
+) -> List[EntitySpan]:
+    """Locate every detail to mask, as non-overlapping spans in reading order."""
+    spans: List[EntitySpan] = []
+
+    def add(ent_type, start, end, masked=None):
+        for _, other_start, other_end, _ in spans:
+            if other_start <= start < other_end:
+                return
+            if start < other_start < end:
+                end = other_start
+        raw = text[start:end]
+        if ent_type == "phone":
+            masked = mask_phone_number(raw)
+        if raw and raw != masked:
+            spans.append((ent_type, start, end, masked))
+
+    for m in EMAIL_PATTERN.finditer(text):
+        add("email", m.start(), m.end(), EMAIL_MASK)
+    for m in LINKEDIN_PATTERN.finditer(text):
+        add("linkedin", m.start(), m.end(), LINKEDIN_MASK)
+    for m in GITHUB_PATTERN.finditer(text):
+        add("github", m.start(), m.end(), GITHUB_MASK)
+    for ent_type, start, end, masked in extra or []:
+        add(ent_type, start, end, masked)
+
+    def add_phone(m):
+        raw = m.group(0)
+        start = m.start() + len(raw) - len(raw.lstrip())
+        if not is_year_range(raw):
+            add("phone", start, start + len(raw.strip()))
+
+    for m in PHONE_LINE_PATTERN.finditer(text):
+        add_phone(m)
+    # A number wrapped onto a second line.
+    for m in PHONE_PATTERN.finditer(text):
+        pieces = m.group(0).strip().splitlines()
+        if (
+            len(pieces) > 1
+            and sum(c.isdigit() for c in m.group(0)) >= 10
+            and not any(is_year_range(piece) for piece in pieces)
+        ):
+            add_phone(m)
+
+    return sorted(spans, key=lambda span: span[1])
 
 
 def mask_text_content(text: str) -> Tuple[str, Dict[str, int]]:
     """
     Apply masking to plain text content and return masked text + stats.
     """
-    stats = {
-        "emails": 0,
-        "linkedin_profiles": 0,
-        "github_profiles": 0,
-        "phone_numbers": 0,
-        "total_masked": 0,
-    }
-
-    # 1. Mask Emails
-    def replace_email(m):
-        stats["emails"] += 1
-        stats["total_masked"] += 1
-        return mask_email_address(m.group(1), m.group(2))
-
-    text = EMAIL_PATTERN.sub(replace_email, text)
-
-    # 2. Mask LinkedIn
-    def replace_li(m):
-        stats["linkedin_profiles"] += 1
-        stats["total_masked"] += 1
-        return mask_linkedin_url(m.group(1), m.group(2), "")
-
-    text = LINKEDIN_PATTERN.sub(replace_li, text)
-
-    # 3. Mask GitHub
-    def replace_gh(m):
-        stats["github_profiles"] += 1
-        stats["total_masked"] += 1
-        return mask_github_url(m.group(1), m.group(2), "")
-
-    text = GITHUB_PATTERN.sub(replace_gh, text)
-
-    # 4. Mask Phone Numbers
-    def replace_phone(m):
-        val = m.group(0).strip()
-        if is_year_range(val):
-            return val
-        masked = mask_phone_number(val)
-        if masked != val:
-            stats["phone_numbers"] += 1
-            stats["total_masked"] += 1
-            return masked
-        return val
-
-    text = PHONE_PATTERN.sub(replace_phone, text)
-
+    stats = _new_stats()
+    for ent_type, start, end, masked in reversed(find_entity_spans(text)):
+        text = text[:start] + masked + text[end:]
+        _count(stats, ent_type)
     return text, stats
 
 
-def find_maskable_entities(text: str) -> List[Tuple[str, str, str]]:
-    """
-    Identify all maskable entities in text: returns list of (entity_type, original_text, masked_text).
-    """
-    entities = []
-
-    # Emails
-    for m in EMAIL_PATTERN.finditer(text):
-        raw = m.group(0)
-        masked = mask_email_address(m.group(1), m.group(2))
-        entities.append(("email", raw, masked))
-
-    # LinkedIn
-    for m in LINKEDIN_PATTERN.finditer(text):
-        raw = m.group(0)
-        masked = mask_linkedin_url(m.group(1), m.group(2), "")
-        entities.append(("linkedin", raw, masked))
-
-    # GitHub
-    for m in GITHUB_PATTERN.finditer(text):
-        raw = m.group(0)
-        masked = mask_github_url(m.group(1), m.group(2), "")
-        entities.append(("github", raw, masked))
-
-    # Phone Numbers
-    for m in PHONE_PATTERN.finditer(text):
-        raw = m.group(0).strip()
-        if is_year_range(raw):
-            continue
-        masked = mask_phone_number(raw)
-        if masked != raw:
-            entities.append(("phone", raw, masked))
-
-    # Sort longer matches first to avoid partial replacements
-    entities.sort(key=lambda x: len(x[1]), reverse=True)
-    return entities
+def _classify_target(target: str) -> Optional[str]:
+    """Tell which kind of contact detail an original link target points to."""
+    target = target.strip().lower()
+    if target.startswith("mailto:"):
+        return "email"
+    if target.startswith(("tel:", "callto:", "sms:")):
+        return "phone"
+    if "linkedin.com" in target:
+        return "linkedin"
+    if "github.com" in target:
+        return "github"
+    return None
 
 
-def _find_pdf_text_rects(page, text: str) -> List[fitz.Rect]:
-    """Find text split across PDF spans when PyMuPDF's direct search misses it."""
-    rects = []
-    page_dict = page.get_text("rawdict")
-    for block in page_dict.get("blocks", []):
-        for line in block.get("lines", []):
-            chars = [
-                char
-                for span in line.get("spans", [])
-                for char in span.get("chars", [])
-            ]
-            line_text = "".join(char.get("c", "") for char in chars)
-            start = 0
-            while True:
-                start = line_text.find(text, start)
-                if start < 0:
-                    break
-                matched_chars = chars[start:start + len(text)]
-                if len(matched_chars) == len(text):
-                    rects.append(fitz.Rect(
-                        min(char["bbox"][0] for char in matched_chars),
-                        min(char["bbox"][1] for char in matched_chars),
-                        max(char["bbox"][2] for char in matched_chars),
-                        max(char["bbox"][3] for char in matched_chars),
-                    ))
-                start += len(text)
-    return rects
+def _destination(ent_type: Optional[str]) -> str:
+    return LINK_DESTINATIONS.get(ent_type, MASKED_LINK_REDIRECT_URL)
+
+
+def _linked_handle_spans(text: str, start: int, end: int, target: str) -> List[EntitySpan]:
+    """Find a profile username used as the visible label of its own link."""
+    m = PROFILE_HANDLE_PATTERN.search(target)
+    if not m:
+        return []
+    ent_type = _classify_target(m.group(0))
+    masked = LINKEDIN_MASK if ent_type == "linkedin" else GITHUB_MASK
+    return [
+        (ent_type, start + token.start(), start + token.end(), masked)
+        for token in re.finditer(r"[^\s|,;]+", text[start:end])
+        if m.group(2) in token.group(0)
+    ]
 
 
 def _normalize_pdf_with_pymupdf(file_bytes: bytes) -> Tuple[bytes, int]:
@@ -318,8 +320,8 @@ def normalize_pdf(file_bytes: bytes) -> Tuple[bytes, int]:
 def _verify_masked_pdf(
     file_bytes: bytes,
     expected_page_count: int,
-    entities_by_page: Dict[int, List[Tuple[str, str, str]]],
-    expected_link_counts: Dict[int, int],
+    originals_by_page: Dict[int, set],
+    expected_links_by_page: Dict[int, List[str]],
 ) -> None:
     document = None
     try:
@@ -332,18 +334,21 @@ def _verify_masked_pdf(
             )
 
         for page_index, page in enumerate(document):
-            links = [link for link in page.get_links() if link.get("uri")]
-            if len(links) != expected_link_counts.get(page_index, 0):
+            uris = [_external_target(link) for link in page.get_links()]
+            uris = sorted(uri for uri in uris if uri)
+            expected = sorted(expected_links_by_page.get(page_index, []))
+            if len(uris) != len(expected):
                 raise PDFProcessingError(
                     "The generated PDF failed verification because a hyperlink was lost."
                 )
-            if any(link["uri"] != MASKED_LINK_REDIRECT_URL for link in links):
+            if uris != expected:
                 raise PDFProcessingError(
                     "The generated PDF failed verification because a hyperlink was not redirected."
                 )
 
-            page_text = page.get_text()
-            if any(original in page_text for _, original, _ in entities_by_page.get(page_index, [])):
+            text, _ = _page_characters(page)
+            remaining = {text[start:end] for _, start, end, _ in find_entity_spans(text)}
+            if remaining & originals_by_page.get(page_index, set()):
                 raise PDFProcessingError(
                     "The generated PDF failed verification because detected personal information remains visible."
                 )
@@ -359,150 +364,295 @@ def _verify_masked_pdf(
             document.close()
 
 
+def _external_target(link: Dict[str, Any]) -> Optional[str]:
+    """Return a link's external target; scheme-less URLs are reported as files."""
+    if link.get("uri"):
+        return link["uri"]
+    if link.get("kind") in (fitz.LINK_LAUNCH, fitz.LINK_GOTOR):
+        return link.get("file") or None
+    return None
+
+
+def _page_characters(page) -> Tuple[str, List[Optional[Dict[str, Any]]]]:
+    """Return page text and, for each character, its position and style (None for newlines)."""
+    text = []
+    chars: List[Optional[Dict[str, Any]]] = []
+    flags = fitz.TEXTFLAGS_RAWDICT & ~fitz.TEXT_PRESERVE_LIGATURES
+    for block in page.get_text("rawdict", flags=flags).get("blocks", []):
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                for char in span.get("chars", []):
+                    # Keep one text position per entry so offsets stay aligned.
+                    for value in char["c"]:
+                        text.append(value)
+                        chars.append({
+                            "c": value,
+                            "rect": fitz.Rect(char["bbox"]),
+                            "origin": fitz.Point(char["origin"]),
+                            "span": span,
+                        })
+            text.append("\n")
+            chars.append(None)
+    return "".join(text), chars
+
+
+def _line_rects(chars) -> List[fitz.Rect]:
+    """Join character boxes into one rectangle per line."""
+    rects = []
+    current = None
+    for char in chars:
+        if char is None:
+            current = None
+        elif current is None:
+            current = fitz.Rect(char["rect"])
+            rects.append(current)
+        else:
+            current.include_rect(char["rect"])
+    return rects
+
+
+def _base_font(span: Dict[str, Any], page_fonts: str) -> str:
+    """
+    Pick the standard font closest to the original one. Embedded fonts usually
+    lack the mask's letters, so they cannot be reused.
+    """
+    name = span.get("font", "").lower()
+    flags = span.get("flags", 0)
+    bold = "bold" in name or bool(flags & fitz.TEXT_FONT_BOLD)
+    italic = "italic" in name or "oblique" in name or bool(flags & fitz.TEXT_FONT_ITALIC)
+    if name.startswith("type3"):
+        # Chrome embeds web fonts without a name; go by the page's named fonts.
+        name = page_fonts
+    if any(x in name for x in ("courier", "mono", "consolas")):
+        family = ("cour", "cobo", "coit", "cobi")
+    elif "sans" not in name and (
+        any(x in name for x in ("times", "serif", "georgia", "garamond", "cormorant"))
+        or flags & fitz.TEXT_FONT_SERIFED
+    ):
+        family = ("tiro", "tibo", "tiit", "tibi")
+    else:
+        family = ("helv", "hebo", "heit", "hebi")
+    return family[bold + 2 * italic]
+
+
+def _right_limit(page, chars, hidden_ids, first) -> float:
+    """X position the mask must not pass: the next remaining text on its line."""
+    rect = first["rect"]
+    middle = (rect.y0 + rect.y1) / 2
+    limit = page.rect.x1
+    for index, char in enumerate(chars):
+        if char is None or index in hidden_ids or char["c"].isspace():
+            continue
+        other = char["rect"]
+        if other.y0 < middle < other.y1 and other.x0 > rect.x0:
+            limit = min(limit, other.x0)
+    return limit
+
+
+def _rgb(span: Dict[str, Any]) -> Tuple[float, ...]:
+    color = span.get("color", 0)
+    return tuple(((color >> shift) & 255) / 255.0 for shift in (16, 8, 0))
+
+
+def _underline_parts(drawings, chars) -> List[Dict[str, Any]]:
+    """Find thin lines drawn only under these characters, not under other text."""
+    chars = [char for char in chars if char]
+    left = min(char["rect"].x0 for char in chars) - 1
+    right = max(char["rect"].x1 for char in chars) + 1
+    top = chars[0]["origin"].y - 0.5
+    bottom = chars[0]["rect"].y1 + 2
+    return [
+        drawing for drawing in drawings
+        if left <= drawing["rect"].x0 < drawing["rect"].x1 <= right
+        and top <= drawing["rect"].y0 <= drawing["rect"].y1 <= bottom
+        and drawing["rect"].height <= 2
+    ]
+
+
+def _resize_underlines(page, underlines) -> None:
+    """Fit underlines of masked details to the width of their masks."""
+    underlines = [(parts, area) for parts, area in underlines if parts]
+    if not underlines:
+        return
+    for parts, _ in underlines:
+        for part in parts:
+            page.add_redact_annot(
+                part["rect"] + (-0.5, -0.5, 0.5, 0.5), fill=False, cross_out=False
+            )
+    page.apply_redactions(
+        images=fitz.PDF_REDACT_IMAGE_NONE,
+        graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
+        text=fitz.PDF_REDACT_TEXT_NONE,
+    )
+    for parts, area in underlines:
+        first = parts[0]
+        color = first.get("fill") or first.get("color") or (0, 0, 0)
+        thickness = first["rect"].height or first.get("width") or 0.5
+        middle = (first["rect"].y0 + first["rect"].y1) / 2
+        page.draw_line(
+            (min(part["rect"].x0 for part in parts), middle),
+            (area.x1, middle),
+            color=color,
+            width=thickness,
+        )
+
+
 def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
     """
     Mask sensitive information and redirect external links while preserving PDF layout.
     """
-    stats = {
-        "emails": 0,
-        "linkedin_profiles": 0,
-        "github_profiles": 0,
-        "phone_numbers": 0,
-        "total_masked": 0,
-    }
-
+    stats = _new_stats()
     normalized_bytes, expected_page_count = normalize_pdf(file_bytes)
     doc = fitz.open(stream=normalized_bytes, filetype="pdf")
-    external_links_by_page = {
-        page.number: [link for link in page.get_links() if link.get("uri")]
-        for page in doc
-    }
-    entities_by_page = {}
+    originals_by_page = {}
+    expected_links_by_page = {}
 
-    for page_idx in range(len(doc)):
-        page = doc[page_idx]
-        page_text = page.get_text()
-        entities = find_maskable_entities(page_text)
-        entities_by_page[page_idx] = entities
-
-        if entities:
-            # Get detailed font and span layout dictionary for precise font matching
-            page_dict = page.get_text("dict")
-            spans_by_text = []
-            for block in page_dict.get("blocks", []):
-                for line in block.get("lines", []):
-                    for span in line.get("spans", []):
-                        spans_by_text.append(span)
-
-            for ent_type, original, masked in entities:
-                # Search for the original text rects
-                rects = page.search_for(original)
-                if not rects:
-                    rects = _find_pdf_text_rects(page, original)
-                if not rects:
-                    # Fallback: search without leading/trailing punctuation or trimmed
-                    trimmed = original.strip()
-                    if trimmed != original:
-                        rects = page.search_for(trimmed)
-                        if not rects:
-                            rects = _find_pdf_text_rects(page, trimmed)
-
-                if not rects:
-                    continue
-
-                # Find matching span font details if available
-                fontname = "helv"
-                fontsize = None
-                text_color = (0.1, 0.1, 0.1)
-
-                for s in spans_by_text:
-                    if original in s.get("text", "") or s.get("text", "") in original:
-                        s_font = s.get("font", "").lower()
-                        if any(x in s_font for x in ["times", "serif", "georgia", "garamond"]):
-                            fontname = "times-roman"
-                        elif any(x in s_font for x in ["courier", "mono", "consolas"]):
-                            fontname = "couri"
-                        else:
-                            fontname = "helv"
-
-                        color_int = s.get("color", 0)
-                        r = ((color_int >> 16) & 255) / 255.0
-                        g = ((color_int >> 8) & 255) / 255.0
-                        b = (color_int & 255) / 255.0
-                        text_color = (r, g, b)
-                        break
-
-                for r in rects:
-                    # 1. Redact the original text area cleanly with white background fill
-                    page.add_redact_annot(r, fill=(1, 1, 1))
-
-                page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE)
-
-                # 2. Draw masked replacement text at exact coordinate baseline
-                for r in rects:
-                    use_fontsize = MASK_FONT_SIZE_PT
-                    baseline_y = r.y1 - max((r.height - use_fontsize) / 2.0, 1.5)
-                    point = fitz.Point(r.x0, baseline_y)
-
-                    try:
-                        page.insert_text(
-                            point,
-                            masked,
-                            fontsize=use_fontsize,
-                            fontname=fontname,
-                            color=text_color
-                        )
-                    except Exception:
-                        # Fallback to standard helvetica
-                        page.insert_text(point, masked, fontsize=use_fontsize, color=text_color)
-
-                # Update statistics
-                if ent_type == "email":
-                    stats["emails"] += len(rects)
-                elif ent_type == "linkedin":
-                    stats["linkedin_profiles"] += len(rects)
-                elif ent_type == "github":
-                    stats["github_profiles"] += len(rects)
-                elif ent_type == "phone":
-                    stats["phone_numbers"] += len(rects)
-                stats["total_masked"] += len(rects)
-
-    # Redactions can remove overlapping link annotations, so restore and redirect
-    # every external link captured from the original output copy.
     for page in doc:
-        original_links = external_links_by_page.get(page.number, [])
-        for original_link in original_links:
-            original_rect = original_link["from"]
-            matching_link = next(
+        text, chars = _page_characters(page)
+        original_links = [link for link in page.get_links() if _external_target(link)]
+
+        handle_spans = []
+        for link in original_links:
+            inside = [
+                i for i, char in enumerate(chars)
+                if char and link["from"].contains((char["rect"].tl + char["rect"].br) / 2)
+            ]
+            if inside:
+                handle_spans += _linked_handle_spans(
+                    text, inside[0], inside[-1] + 1, _external_target(link)
+                )
+
+        spans = find_entity_spans(text, handle_spans)
+        originals_by_page[page.number] = {text[start:end] for _, start, end, _ in spans}
+
+        # The visible digits of a phone number stay untouched in the document;
+        # only the characters being hidden are removed.
+        replacements = []
+        hidden_ids = set()
+        for ent_type, start, end, masked in spans:
+            kept = _phone_mask_start(text[start:end]) if ent_type == "phone" else 0
+            hidden = [i for i in range(start + kept, end) if chars[i]]
+            hidden_ids.update(hidden)
+            replacements.append((ent_type, start, start + kept, hidden, masked[kept:]))
+            for rect in _line_rects(chars[start + kept:end]):
+                # Stay inside the glyph boxes so neighbouring text is not removed.
+                inset_x = min(0.5, rect.width * 0.1)
+                inset_y = rect.height * 0.35
+                page.add_redact_annot(
+                    rect + (inset_x, inset_y, -inset_x, -inset_y),
+                    fill=False,
+                    cross_out=False,
+                )
+
+        # Plan each mask on the baseline, and in the size and colour, of the original.
+        drawings = page.get_drawings() if replacements else []
+        page_fonts = " ".join(font[3] for font in page.get_fonts()).lower()
+        masks = []
+        masked_areas = []
+        underlines = []
+        for ent_type, start, visible_end, hidden, label in replacements:
+            first = chars[hidden[0]]
+            span = first["span"]
+            fontname = _base_font(span, page_fonts)
+            fontsize = span["size"]
+            width = fitz.get_text_length(label, fontname=fontname, fontsize=fontsize)
+            room = _right_limit(page, chars, hidden_ids, first) - first["origin"].x
+            if 0 < room < width:
+                fontsize *= room / width
+                width = room
+            masks.append((first["origin"], label, fontsize, fontname, _rgb(span)))
+            area = fitz.Rect(first["rect"])
+            area.x1 = area.x0 + width
+            for rect in _line_rects(chars[start:visible_end])[-1:]:
+                area.include_rect(rect)
+            masked_areas.append((ent_type, area))
+            underlines.append((_underline_parts(drawings, chars[start:hidden[-1] + 1]), area))
+            _count(stats, ent_type)
+
+        # Redirect links before removing text: redactions can delete link
+        # annotations and leave the remaining ones without a usable reference.
+        final_links = []
+        for link in original_links:
+            rect = fitz.Rect(link["from"])
+            overlaps = [
+                (abs(rect & area), ent_type)
+                for ent_type, area in masked_areas
+                if rect.intersects(area)
+            ]
+            ent_type = (
+                max(overlaps)[1] if overlaps
+                else _classify_target(_external_target(link))
+            )
+            destination = _destination(ent_type)
+            final_links.append((rect, destination))
+            if link.get("uri"):
+                link["uri"] = destination
+                page.update_link(link)
+            else:
+                page.delete_link(link)
+
+        # Details that were plain text, or shared one wide link, get their own link.
+        for ent_type, area in masked_areas:
+            destination = _destination(ent_type)
+            covered = any(
+                uri == destination and abs(rect & area) >= abs(area) * 0.5
+                for rect, uri in final_links
+                if rect.intersects(area)
+            )
+            if not covered:
+                final_links.append((area, destination))
+
+        if replacements:
+            page.apply_redactions(
+                images=fitz.PDF_REDACT_IMAGE_NONE,
+                graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+            )
+            _resize_underlines(page, underlines)
+            for origin, label, fontsize, fontname, color in masks:
+                page.insert_text(
+                    origin, label, fontsize=fontsize, fontname=fontname, color=color
+                )
+
+        # Add the new links and restore any that the redactions removed.
+        present = [(link["from"], link.get("uri")) for link in page.get_links()]
+        for rect, destination in final_links:
+            match = next(
                 (
-                    link for link in page.get_links()
-                    if link.get("uri") and link.get("from") == original_rect
+                    item for item in present
+                    if item[1] == destination
+                    and all(abs(x - y) < 0.01 for x, y in zip(item[0], rect))
                 ),
                 None,
             )
-            if matching_link:
-                matching_link["uri"] = MASKED_LINK_REDIRECT_URL
-                page.update_link(matching_link)
+            if match:
+                present.remove(match)
             else:
-                page.insert_link({
-                    "kind": fitz.LINK_URI,
-                    "from": original_rect,
-                    "uri": MASKED_LINK_REDIRECT_URL,
-                })
+                page.insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": destination})
+        expected_links_by_page[page.number] = [uri for _, uri in final_links]
 
     output_stream = doc.tobytes(garbage=4, deflate=True)
     doc.close()
     _verify_masked_pdf(
         output_stream,
         expected_page_count,
-        entities_by_page,
-        {page_idx: len(links) for page_idx, links in external_links_by_page.items()},
+        originals_by_page,
+        expected_links_by_page,
     )
     return output_stream, stats
 
 
+def _closest(element, tag: str):
+    """Return the nearest ancestor with the given tag, or None."""
+    element = element.getparent()
+    while element is not None and element.tag != qn(tag):
+        element = element.getparent()
+    return element
+
+
 def _paragraph_text_nodes(p):
-    return list(p._p.iter(qn("w:t")))
+    """Text nodes belonging to this paragraph, not to a text box nested in it."""
+    return [node for node in p.iter(qn("w:t")) if _closest(node, "w:p") is p]
+
 
 
 def _set_text_node_value(node, text: str) -> None:
@@ -537,26 +687,49 @@ def _has_run_content(run) -> bool:
     return any(child.tag != qn("w:rPr") for child in run)
 
 
-def _make_mask_run(source_run):
+def _make_mask_run(source_run, masked: str):
     mask_run = OxmlElement("w:r")
     source_properties = source_run.find(qn("w:rPr"))
-    properties = (
-        copy.deepcopy(source_properties)
-        if source_properties is not None
-        else OxmlElement("w:rPr")
-    )
-    for size_tag in ("w:sz", "w:szCs"):
-        size = properties.find(qn(size_tag))
-        if size is None:
-            size = OxmlElement(size_tag)
-            properties.append(size)
-        size.set(qn("w:val"), str(int(MASK_FONT_SIZE_PT * 2)))
-    mask_run.append(properties)
-
+    if source_properties is not None:
+        mask_run.append(copy.deepcopy(source_properties))
     text_node = OxmlElement("w:t")
-    text_node.text = MASK_REPLACEMENT
+    text_node.text = masked
     mask_run.append(text_node)
     return mask_run
+
+
+def _in_field(p, run) -> bool:
+    """Whether a run is inside a Word field, such as a HYPERLINK field."""
+    if _closest(run, "w:fldSimple") is not None:
+        return True
+    depth = 0
+    for element in p.iter(qn("w:fldChar"), qn("w:r")):
+        if element is run:
+            return depth > 0
+        if element.tag == qn("w:fldChar"):
+            kind = element.get(qn("w:fldCharType"))
+            depth += {"begin": 1, "end": -1}.get(kind, 0)
+    return False
+
+
+def _link_mask_run(p, source_run, mask_run, ent_type: str, part):
+    """Make a mask clickable, reusing the link it already sits in."""
+    relationship_id = part.relate_to(
+        _destination(ent_type), RT.HYPERLINK, is_external=True
+    )
+    existing = _closest(source_run, "w:hyperlink")
+    if existing is not None:
+        existing.set(qn("r:id"), relationship_id)
+        existing.attrib.pop(qn("w:anchor"), None)
+        return mask_run
+    if _in_field(p, source_run) or source_run.getparent().tag not in (
+        qn("w:p"), qn("w:sdtContent"), qn("w:smartTag")
+    ):
+        return mask_run
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), relationship_id)
+    hyperlink.append(mask_run)
+    return hyperlink
 
 
 def _replace_run(run, replacements) -> None:
@@ -567,171 +740,137 @@ def _replace_run(run, replacements) -> None:
         parent.insert(run_index + offset, replacement)
 
 
-def mask_paragraph(p, entities: List[Tuple[str, str, str]]) -> int:
+def mask_paragraph(p, part, original_targets: Dict[str, str], stats: Dict[str, int]) -> None:
     """
-    Mask entities across normal and hyperlink runs while preserving run formatting.
+    Mask details across normal and hyperlink runs while preserving run formatting.
     """
     text_nodes = _paragraph_text_nodes(p)
-    if not text_nodes:
-        return 0
+    node_texts = [node.text or "" for node in text_nodes]
+    paragraph_text = "".join(node_texts)
 
-    masked_count = 0
-    for ent_type, original, masked in entities:
-        while True:
-            text_nodes = _paragraph_text_nodes(p)
-            node_texts = [node.text or "" for node in text_nodes]
-            paragraph_text = "".join(node_texts)
-            start = paragraph_text.find(original)
-            if start < 0:
-                break
-            end = start + len(original)
-
-            offsets = []
-            offset = 0
-            for value in node_texts:
-                offsets.append((offset, offset + len(value)))
-                offset += len(value)
-
-            start_node = next(
-                i for i, (_, node_end) in enumerate(offsets) if node_end > start
+    handle_spans = []
+    offset = 0
+    for node, value in zip(text_nodes, node_texts):
+        hyperlink = _closest(node, "w:hyperlink")
+        if hyperlink is not None:
+            target = original_targets.get(hyperlink.get(qn("r:id")), "")
+            handle_spans += _linked_handle_spans(
+                paragraph_text, offset, offset + len(value), target
             )
-            end_node = next(
-                i for i, (node_start, _) in enumerate(offsets) if node_start < end <= offsets[i][1]
-            )
-            start_offset = start - offsets[start_node][0]
-            end_offset = end - offsets[end_node][0]
-            start_node_element = text_nodes[start_node]
-            end_node_element = text_nodes[end_node]
-            start_run = start_node_element.getparent()
-            end_run = end_node_element.getparent()
-            while start_run is not None and start_run.tag != qn("w:r"):
-                start_run = start_run.getparent()
-            while end_run is not None and end_run.tag != qn("w:r"):
-                end_run = end_run.getparent()
+        offset += len(value)
 
-            if start_run is None or end_run is None:
-                raise ValueError("Text node is not contained in a Word run.")
+    # Work backwards so earlier offsets stay valid.
+    for ent_type, start, end, masked in reversed(
+        find_entity_spans(paragraph_text, handle_spans)
+    ):
+        text_nodes = _paragraph_text_nodes(p)
+        node_texts = [node.text or "" for node in text_nodes]
+        offsets = []
+        offset = 0
+        for value in node_texts:
+            offsets.append((offset, offset + len(value)))
+            offset += len(value)
 
-            prefix = node_texts[start_node][:start_offset]
-            suffix = node_texts[end_node][end_offset:]
-            mask_run = _make_mask_run(start_run)
+        start_node = next(
+            i for i, (_, node_end) in enumerate(offsets) if node_end > start
+        )
+        end_node = next(
+            i for i, (node_start, node_end) in enumerate(offsets)
+            if node_start < end <= node_end
+        )
+        start_node_element = text_nodes[start_node]
+        end_node_element = text_nodes[end_node]
+        start_run = _closest(start_node_element, "w:r")
+        end_run = _closest(end_node_element, "w:r")
+        if start_run is None or end_run is None:
+            raise ValueError("Text node is not contained in a Word run.")
 
-            if start_run is end_run:
-                prefix_run = _run_segment(
-                    start_run, start_node_element, prefix, keep_before=True
-                )
-                suffix_run = _run_segment(
-                    end_run, end_node_element, suffix, keep_before=False
-                )
-                replacements = []
-                if _has_run_content(prefix_run):
-                    replacements.append(prefix_run)
-                replacements.append(mask_run)
-                if _has_run_content(suffix_run):
-                    replacements.append(suffix_run)
-                _replace_run(start_run, replacements)
-            else:
-                prefix_run = _run_segment(
-                    start_run, start_node_element, prefix, keep_before=True
-                )
-                replacements = []
-                if _has_run_content(prefix_run):
-                    replacements.append(prefix_run)
-                replacements.append(mask_run)
-                _replace_run(start_run, replacements)
+        prefix = node_texts[start_node][:start - offsets[start_node][0]]
+        suffix = node_texts[end_node][end - offsets[end_node][0]:]
+        mask_element = _link_mask_run(
+            p, start_run, _make_mask_run(start_run, masked), ent_type, part
+        )
+        prefix_run = _run_segment(start_run, start_node_element, prefix, keep_before=True)
+        suffix_run = _run_segment(end_run, end_node_element, suffix, keep_before=False)
+        before = [prefix_run] if _has_run_content(prefix_run) else []
+        after = [suffix_run] if _has_run_content(suffix_run) else []
 
-                suffix_run = _run_segment(
-                    end_run, end_node_element, suffix, keep_before=False
-                )
-                _replace_run(
-                    end_run,
-                    [suffix_run] if _has_run_content(suffix_run) else [],
-                )
-                for index in range(start_node + 1, end_node):
-                    _set_text_node_value(text_nodes[index], "")
+        if start_run is end_run:
+            _replace_run(start_run, before + [mask_element] + after)
+        else:
+            for index in range(start_node + 1, end_node):
+                _set_text_node_value(text_nodes[index], "")
+            _replace_run(start_run, before + [mask_element])
+            _replace_run(end_run, after)
+        _count(stats, ent_type)
 
-            masked_count += 1
 
-    return masked_count
+def _redirect_instruction(instruction: str) -> str:
+    """Redirect the target of a HYPERLINK field instruction."""
+    m = re.match(r'\s*HYPERLINK\s+"([^"]*)"', instruction, re.IGNORECASE)
+    if not m:
+        return instruction
+    return f' HYPERLINK "{_destination(_classify_target(m.group(1)))}" '
+
+
+def _redirect_field_links(root) -> None:
+    """Redirect links stored as Word fields, which keep the URL in the document text."""
+    for field in root.iter(qn("w:fldSimple")):
+        field.set(qn("w:instr"), _redirect_instruction(field.get(qn("w:instr"), "")))
+
+    pending = []
+
+    def flush():
+        if pending:
+            original = "".join(node.text or "" for node in pending)
+            redirected = _redirect_instruction(original)
+            if redirected != original:
+                for node in pending:
+                    node.text = ""
+                _set_text_node_value(pending[0], redirected)
+            pending.clear()
+
+    for element in root.iter(qn("w:instrText"), qn("w:fldChar")):
+        if element.tag == qn("w:instrText"):
+            pending.append(element)
+        else:
+            flush()
+    flush()
 
 
 def mask_docx(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
     """
     Mask sensitive information and redirect external links while preserving DOCX structure.
     """
-    stats = {
-        "emails": 0,
-        "linkedin_profiles": 0,
-        "github_profiles": 0,
-        "phone_numbers": 0,
-        "total_masked": 0,
-    }
-
+    stats = _new_stats()
     doc = docx.Document(io.BytesIO(file_bytes))
 
-    # Collect all text from document to find entities
-    full_text_chunks = []
-    for p in doc.paragraphs:
-        full_text_chunks.append("".join(node.text or "" for node in _paragraph_text_nodes(p)))
-    for t in doc.tables:
-        for row in t.rows:
-            for cell in row.cells:
-                for p in cell.paragraphs:
-                    full_text_chunks.append("".join(node.text or "" for node in _paragraph_text_nodes(p)))
-    for s in doc.sections:
-        for p in s.header.paragraphs:
-            full_text_chunks.append("".join(node.text or "" for node in _paragraph_text_nodes(p)))
-        for p in s.footer.paragraphs:
-            full_text_chunks.append("".join(node.text or "" for node in _paragraph_text_nodes(p)))
-
-    combined_text = "\n".join(full_text_chunks)
-    entities = find_maskable_entities(combined_text)
-
-    if entities:
-        # 1. Process standard body paragraphs
-        for p in doc.paragraphs:
-            masked_count = mask_paragraph(p, entities)
-            stats["total_masked"] += masked_count
-
-        # 2. Process table cells
-        for t in doc.tables:
-            for row in t.rows:
-                for cell in row.cells:
-                    for p in cell.paragraphs:
-                        masked_count = mask_paragraph(p, entities)
-                        stats["total_masked"] += masked_count
-
-        # 3. Process headers and footers
-        for s in doc.sections:
-            for p in s.header.paragraphs:
-                masked_count = mask_paragraph(p, entities)
-                stats["total_masked"] += masked_count
-            for p in s.footer.paragraphs:
-                masked_count = mask_paragraph(p, entities)
-                stats["total_masked"] += masked_count
-
-        # Count per entity type from entities list
-        for ent_type, _, _ in entities:
-            if ent_type == "email":
-                stats["emails"] += 1
-            elif ent_type == "linkedin":
-                stats["linkedin_profiles"] += 1
-            elif ent_type == "github":
-                stats["github_profiles"] += 1
-            elif ent_type == "phone":
-                stats["phone_numbers"] += 1
-
-    # Redirect every external hyperlink in the output copy, including those on
-    # pages or in documents without any text that required masking.
-    for part in doc.part.package.iter_parts():
-        for relationship in part.rels.values():
+    for part in list(doc.part.package.iter_parts()):
+        # Redirect every external hyperlink, including those in documents
+        # without any text that requires masking.
+        original_targets = {}
+        for relationship_id, relationship in part.rels.items():
             if relationship.reltype == RT.HYPERLINK and relationship.is_external:
-                relationship._target = MASKED_LINK_REDIRECT_URL
+                original_targets[relationship_id] = relationship.target_ref
+                relationship._target = _destination(
+                    _classify_target(relationship.target_ref)
+                )
+
+        # The body, headers and footers, with their tables and text boxes.
+        root = getattr(part, "element", None)
+        if root is None or root.tag not in (qn("w:document"), qn("w:hdr"), qn("w:ftr")):
+            continue
+        _redirect_field_links(root)
+        for hyperlink in root.iter(qn("w:hyperlink")):
+            if hyperlink.get(qn("r:id")) in original_targets:
+                hyperlink.attrib.pop(qn("w:tooltip"), None)
+        for p in list(root.iter(qn("w:p"))):
+            mask_paragraph(p, part, original_targets, stats)
 
     out_io = io.BytesIO()
     doc.save(out_io)
-    out_io.seek(0)
     return out_io.getvalue(), stats
+
 
 
 def mask_resume_file(filename: str, file_bytes: bytes) -> Dict[str, Any]:
