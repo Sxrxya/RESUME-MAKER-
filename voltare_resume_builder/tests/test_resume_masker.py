@@ -625,3 +625,75 @@ def test_pdf_split_phone_number_is_masked_on_one_line(positions):
     masked = fitz.open(stream=masked_bytes, filetype="pdf")
     assert masked[0].get_text().strip() == "+9195554xxxxx"
     assert stats["phone_numbers"] == 1
+
+
+def _lines_pdf(lines, align="center", rule=True):
+    document = fitz.open()
+    page = document.new_page(width=600)
+    if rule:
+        page.draw_line((40, 200), (560, 200))
+    for index, line in enumerate(lines):
+        width = fitz.get_text_length(line, fontsize=10)
+        x = 300 - width / 2 if align == "center" else 40
+        page.insert_text((x, 72 + index * 14), line, fontsize=10)
+    page.insert_text((40, 220), "Body text")
+    return document.tobytes()
+
+
+@pytest.mark.parametrize("align", ["center", "left"])
+@pytest.mark.parametrize("lines", [
+    [f"Lucknow, Uttar Pradesh, India | {LONG_LINKEDIN} | +919555412345 |", "alex@example.com"],
+    [f"Lucknow, Uttar Pradesh, India | {LONG_LINKEDIN} | +919555412345", "| alex@example.com"],
+    ["Lucknow, Uttar Pradesh, India |", f"{LONG_LINKEDIN} | +919555412345 |", "alex@example.com"],
+])
+def test_pdf_wrapped_contact_details_are_joined_on_one_line(lines, align):
+    masked_bytes, _ = mask_pdf(_lines_pdf(lines, align))
+    page = fitz.open(stream=masked_bytes, filetype="pdf")[0]
+    expected = (
+        "Lucknow, Uttar Pradesh, India | Linxxxin | +9195554xxxxx | xxxx@gmail.com"
+    )
+    assert expected in page.get_text()
+
+    words = [word for word in page.get_text("words") if word[1] < 200]
+    assert max(word[1] for word in words) - min(word[1] for word in words) < 1
+    left, right = min(word[0] for word in words), max(word[2] for word in words)
+    assert 40 <= round(left, 1) and right <= 560
+    if align == "center":
+        assert (left + right) / 2 == pytest.approx(300, abs=1)
+    else:
+        assert left == pytest.approx(40, abs=0.5)
+
+    for label, destination in (
+        ("Linxxxin", LINKEDIN_URL),
+        ("+9195554xxxxx", PHONE_URL),
+        ("xxxx@gmail.com", EMAIL_URL),
+    ):
+        rect = page.search_for(label)[0]
+        middle = (rect.tl + rect.br) / 2
+        assert [
+            link["uri"] for link in page.get_links() if link["from"].contains(middle)
+        ] == [destination]
+
+
+def test_pdf_deliberately_stacked_contact_details_stay_stacked():
+    lines = ["Phone: 9876543210", "Email: alex@example.com", "GitHub: github.com/alex"]
+    masked_bytes, _ = mask_pdf(_lines_pdf(lines, "left"))
+    page = fitz.open(stream=masked_bytes, filetype="pdf")[0]
+    tops = [round(page.search_for(name)[0].y0) for name in ("Phone", "Email", "GitHub")]
+    assert tops[1] - tops[0] == tops[2] - tops[1] == 14
+
+
+def test_pdf_address_broken_over_two_lines_is_fully_masked():
+    document = fitz.open()
+    page = document.new_page(width=600)
+    target = "https://www.linkedin.com/in/alex-smith-712a"
+    for y, part in ((72, "https://www.linkedin.com/in/alex-"), (90, "smith-712a")):
+        page.insert_text((72, y), part)
+        page.insert_link({
+            "kind": fitz.LINK_URI,
+            "from": fitz.Rect(72, y - 10, 72 + fitz.get_text_length(part), y + 3),
+            "uri": target,
+        })
+    masked_bytes, _ = mask_pdf(document.tobytes())
+    masked = fitz.open(stream=masked_bytes, filetype="pdf")
+    assert masked[0].get_text().strip() == "Linxxxin"

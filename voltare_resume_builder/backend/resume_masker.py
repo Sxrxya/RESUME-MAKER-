@@ -51,6 +51,10 @@ STAT_KEYS = {
     "phone": "phone_numbers",
 }
 
+CONTACT_SEPARATORS = "|\u2022\u00b7\u2219\u22c5"
+# A wrapped contact line is rejoined only if its text stays at least this large.
+MIN_JOINED_SCALE = 0.75
+
 # (entity_type, start, end, masked_text) offsets into a piece of text
 EntitySpan = Tuple[str, int, int, str]
 
@@ -154,6 +158,10 @@ def find_entity_spans(
         if raw and raw != masked:
             spans.append((ent_type, start, end, masked))
 
+    # Addresses broken over two lines come first: the patterns see only one part.
+    for ent_type, start, end, masked in extra or []:
+        if "\n" in text[start:end]:
+            add(ent_type, start, end, masked)
     for m in EMAIL_PATTERN.finditer(text):
         add("email", m.start(), m.end(), EMAIL_MASK)
     for m in LINKEDIN_PATTERN.finditer(text):
@@ -183,6 +191,24 @@ def find_entity_spans(
         add_phone(m)
 
     return sorted(spans, key=lambda span: span[1])
+
+
+def _wrapped_address_span(text: str, pieces: List[Tuple[int, int]]) -> List[EntitySpan]:
+    """Find an address that wrapped, given the text ranges of its link's areas."""
+    pieces = sorted(set(pieces))
+    if len(pieces) < 2 or any(
+        text[a[1]:b[0]].strip() for a, b in zip(pieces, pieces[1:])
+    ):
+        return []
+    address = "".join(text[start:end].strip() for start, end in pieces)
+    for ent_type, pattern, masked in (
+        ("email", EMAIL_PATTERN, EMAIL_MASK),
+        ("linkedin", LINKEDIN_PATTERN, LINKEDIN_MASK),
+        ("github", GITHUB_PATTERN, GITHUB_MASK),
+    ):
+        if pattern.fullmatch(address):
+            return [(ent_type, pieces[0][0], pieces[-1][1], masked)]
+    return []
 
 
 def mask_text_content(text: str) -> Tuple[str, Dict[str, int]]:
@@ -476,6 +502,8 @@ class _LineLayout:
         )
         solid = [i for i in band if not chars[i]["c"].isspace()]
 
+        self.size = size
+
         # Stop at wide gaps (other columns) and at icons, which stay where they are.
         def connected(a, b):
             if a in entity_of and entity_of[a] == entity_of.get(b):
@@ -535,40 +563,42 @@ class _LineLayout:
             if last < len(solid) - 1 else content_x1
         )
 
-        # Keep the line's own alignment.
+        # The line's own alignment.
         center = (self.x0 + self.x1) / 2
-        alone = len(solid) == last - first + 1
+        self.low, self.high = low, high
+        self.at_band_start = first == 0
+        self.at_band_end = last == len(solid) - 1
         indented = self.x0 > content_x0 + 2
         centers = ((content_x0 + content_x1) / 2, (page.rect.x0 + page.rect.x1) / 2)
-        if alone and indented and any(abs(center - x) <= 3 for x in centers):
-            room = 2 * min(center - low, high - center)
-            anchor_at = 0.5
+        if (
+            self.at_band_start and self.at_band_end and indented
+            and any(abs(center - x) <= 3 for x in centers)
+        ):
+            self.align = "center"
         elif indented and abs(self.x1 - content_x1) <= 1.5:
-            room = self.x1 - low
-            anchor_at = 1.0
+            self.align = "right"
         else:
-            room = high - self.x0
-            anchor_at = 0.0
-        room = max(room, self.x1 - self.x0)
+            self.align = "left"
 
-        gaps = [
+        self.gaps = [
             0 if a["masked"] and not a["label"] else b["x0"] - a["x1"]
             for a, b in zip(self.items, self.items[1:])
-        ] + [0]
-        mask_width = sum(item["width"] for item in self.items if item["masked"])
-        fixed = sum(gaps) + sum(item["width"] for item in self.items if not item["masked"])
-        if mask_width and fixed + mask_width > room > fixed:
-            scale = (room - fixed) / mask_width
-            for item in self.items:
-                if item["label"]:
-                    item["size"] *= scale
-                    item["width"] *= scale
-            mask_width *= scale
-
-        x = self.x0 + (self.x1 - self.x0 - fixed - mask_width) * anchor_at
-        for item, gap in zip(self.items, gaps):
-            item["new_x"] = x
-            x += item["width"] + gap
+        ]
+        self.width = sum(self.gaps) + sum(item["width"] for item in self.items)
+        # Space on either side of the separators in this line.
+        visible = solid[first:last + 1]
+        self.separator_gaps = [
+            chars[b]["rect"].x0 - chars[a]["rect"].x1
+            for a, b in zip(visible, visible[1:])
+            if chars[a]["c"] in CONTACT_SEPARATORS or chars[b]["c"] in CONTACT_SEPARATORS
+        ]
+        self.first_character = chars[solid[first]]["c"]
+        self.last_character = chars[solid[last]]["c"]
+        self.has_icons = any(
+            rect.y0 < middle < rect.y1 and rect.width < size * 3
+            for rect in graphics
+        )
+        self.place(self.x0, self.baseline, 1.0)
 
         self.top = min(chars[i]["rect"].y0 for i in self.members)
         self.bottom = max(chars[i]["rect"].y1 for i in self.members)
@@ -581,6 +611,16 @@ class _LineLayout:
             and drawing["rect"].y1 <= self.bottom + 2
         ]
 
+    def place(self, x: float, baseline: float, scale: float) -> None:
+        self.new_baseline = baseline
+        self.scale = scale
+        for item, gap in zip(self.items, self.gaps + [0]):
+            item["new_x"] = x
+            x += (item["width"] + gap) * scale
+
+    def new_y(self, y: float) -> float:
+        return self.new_baseline + (y - self.baseline) * self.scale
+
     def item_at(self, x: float) -> Dict[str, Any]:
         found = self.items[0]
         for item in self.items:
@@ -592,9 +632,9 @@ class _LineLayout:
         """Where a horizontal position on the original line ends up."""
         item = self.item_at(x)
         if not item["masked"]:
-            return x + item["new_x"] - item["x0"]
+            return item["new_x"] + (x - item["x0"]) * self.scale
         share = (x - item["x0"]) / max(item["x1"] - item["x0"], 0.01)
-        return item["new_x"] + min(max(share, 0), 1) * item["width"]
+        return item["new_x"] + min(max(share, 0), 1) * item["width"] * self.scale
 
     def move_rect(self, rect: fitz.Rect) -> Optional[fitz.Rect]:
         """Follow a link's area to its new place; None if it is not on this line."""
@@ -603,26 +643,33 @@ class _LineLayout:
             and rect.x0 < self.x1 and rect.x1 > self.x0
         ):
             return None
-        return fitz.Rect(self.move_x(rect.x0), rect.y0, self.move_x(rect.x1), rect.y1)
+        return fitz.Rect(
+            self.move_x(rect.x0), self.new_y(rect.y0),
+            self.move_x(rect.x1), self.new_y(rect.y1),
+        )
 
     def draw(self, page, pieces_doc, piece_pages) -> None:
         """Draw the line left to right, so its text also reads continuously."""
         for item in self.items:
             if item["label"]:
                 page.insert_text(
-                    (item["new_x"], self.baseline),
+                    (item["new_x"], self.new_baseline),
                     item["label"],
-                    fontsize=item["size"],
+                    fontsize=item["size"] * self.scale,
                     fontname=item["font"],
                     color=_rgb(item["span"]),
                 )
             elif not item["masked"]:
-                shift = item["new_x"] - item["x0"]
                 clip = fitz.Rect(
                     item["x0"] - 3, self.top - 3, item["x1"] + 3, self.bottom + 3
                 ) & page.rect
                 page.show_pdf_page(
-                    clip + (shift, 0, shift, 0),
+                    fitz.Rect(
+                        item["new_x"] + (clip.x0 - item["x0"]) * self.scale,
+                        self.new_y(clip.y0),
+                        item["new_x"] + (clip.x1 - item["x0"]) * self.scale,
+                        self.new_y(clip.y1),
+                    ),
                     pieces_doc,
                     piece_pages[item["ids"][0]],
                     clip=clip,
@@ -636,16 +683,84 @@ class _LineLayout:
             if left["label"]:
                 x0 = left["new_x"]
             if right["label"]:
-                x1 = right["new_x"] + right["width"]
-            y = (rect.y0 + rect.y1) / 2
+                x1 = right["new_x"] + right["width"] * self.scale
+            y = self.new_y((rect.y0 + rect.y1) / 2)
             if (x0, x1, y) in drawn or x1 <= x0:
                 continue
             drawn.add((x0, x1, y))
             page.draw_line(
                 (x0, y), (x1, y),
                 color=line.get("fill") or line.get("color") or (0, 0, 0),
-                width=rect.height or line.get("width") or 0.5,
+                width=(rect.height or line.get("width") or 0.5) * self.scale,
             )
+
+
+def _fit_lines(lines: List[_LineLayout], minimum_scale: float = 0) -> bool:
+    """
+    Put lines one after another on the first one's baseline, keeping their
+    alignment. Text shrinks only if it would not fit.
+    """
+    target = lines[0]
+    # A wrapped first line can fill the width, so the shortest shows the alignment.
+    guide = min(lines, key=lambda line: line.x1 - line.x0)
+    separator_gaps = sorted(gap for line in lines for gap in line.separator_gaps)
+    space = (
+        separator_gaps[len(separator_gaps) // 2] if separator_gaps
+        else target.size * 0.25
+    )
+    width = sum(line.width for line in lines) + space * (len(lines) - 1)
+    center = (guide.x0 + guide.x1) / 2
+    if guide.align == "center":
+        room = 2 * min(center - target.low, target.high - center)
+    elif guide.align == "right":
+        room = guide.x1 - target.low
+    else:
+        room = target.high - target.x0
+    room = max(room, target.x1 - target.x0)
+    scale = min(1.0, room / width) if width else 1.0
+    if scale < minimum_scale:
+        return False
+
+    x = {
+        "center": center - width * scale / 2,
+        "right": guide.x1 - width * scale,
+        "left": target.x0,
+    }[guide.align]
+    for line in lines:
+        line.place(x, target.baseline, scale)
+        x += (line.width + space) * scale
+    return True
+
+
+def _is_wrapped(upper: _LineLayout, lower: _LineLayout) -> bool:
+    """Whether a separator was left dangling where one line broke into two."""
+    return (
+        (upper.last_character in CONTACT_SEPARATORS
+         or lower.first_character in CONTACT_SEPARATORS)
+        and upper.at_band_end and lower.at_band_start
+        and not upper.has_icons and not lower.has_icons
+        and 0.5 * upper.size < lower.baseline - upper.baseline < 2.2 * upper.size
+        and abs(upper.size - lower.size) < 0.5
+        and lower.x0 < upper.x1 and upper.x0 < lower.x1
+    )
+
+
+def _neighbour(chars, line: _LineLayout, direction: int) -> Optional[int]:
+    """First character of the next line below (1) or above (-1) this one."""
+    found = [
+        i for i, char in enumerate(chars)
+        if char and not char["c"].isspace()
+        and 0.5 * line.size
+        < (char["origin"].y - line.baseline) * direction
+        < 2.2 * line.size
+    ]
+    if not found:
+        return None
+    nearest = min(abs(chars[i]["origin"].y - line.baseline) for i in found)
+    return min(
+        (i for i in found if abs(chars[i]["origin"].y - line.baseline) < nearest + 1),
+        key=lambda i: chars[i]["origin"].x,
+    )
 
 
 def _redact_characters(page, chars, indices) -> None:
@@ -724,6 +839,7 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
         original_links = [link for link in page.get_links() if _external_target(link)]
 
         handle_spans = []
+        link_pieces: Dict[str, List[Tuple[int, int]]] = {}
         for link in original_links:
             inside = [
                 i for i, char in enumerate(chars)
@@ -733,6 +849,11 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
                 handle_spans += _linked_handle_spans(
                     text, inside[0], inside[-1] + 1, _external_target(link)
                 )
+                link_pieces.setdefault(_external_target(link), []).append(
+                    (inside[0], inside[-1] + 1)
+                )
+        for pieces in link_pieces.values():
+            handle_spans += _wrapped_address_span(text, pieces)
 
         spans = find_entity_spans(text, handle_spans)
         originals_by_page[page.number] = {text[start:end] for _, start, end, _ in spans}
@@ -764,14 +885,55 @@ def mask_pdf(file_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
         page_fonts = " ".join(font[3] for font in page.get_fonts()).lower()
         layouts = []
         line_of = {}
+
+        def add_line(anchor):
+            layout = _LineLayout(
+                page, chars, anchor, labels, dropped, entity_of,
+                drawings, graphics, page_fonts,
+            )
+            layouts.append(layout)
+            line_of.update((member, layout) for member in layout.members)
+            return layout
+
         for i in sorted(labels):
             if i not in line_of and not text[i].isspace():
-                layout = _LineLayout(
-                    page, chars, i, labels, dropped, entity_of,
-                    drawings, graphics, page_fonts,
-                )
-                layouts.append(layout)
-                line_of.update((member, layout) for member in layout.members)
+                add_line(i)
+
+        # Rejoin a contact line that wrapped because the original details were long.
+        placed = set()
+        for layout in list(layouts):
+            if id(layout) in placed:
+                continue
+            block = [layout]
+            for direction in (-1, 1):
+                while True:
+                    edge = block[0] if direction < 0 else block[-1]
+                    anchor = _neighbour(chars, edge, direction)
+                    if anchor is None:
+                        break
+                    other = line_of.get(anchor) or _LineLayout(
+                        page, chars, anchor, labels, dropped, entity_of,
+                        drawings, graphics, page_fonts,
+                    )
+                    pair = (other, edge) if direction < 0 else (edge, other)
+                    if id(other) in placed or not _is_wrapped(*pair):
+                        break
+                    block.insert(0 if direction < 0 else len(block), other)
+            kinds = {
+                spans[entity_of[i]][0]
+                for line in block for i in line.members if i in entity_of
+            }
+            if len(block) > 1 and len(kinds) > 1 and _fit_lines(block, MIN_JOINED_SCALE):
+                for line in block:
+                    placed.add(id(line))
+                    if line not in layouts:
+                        layouts.append(line)
+                        line_of.update((member, line) for member in line.members)
+                # Write joined lines in reading order.
+                layouts = [line for line in layouts if line not in block] + block
+            else:
+                _fit_lines([layout])
+                placed.add(id(layout))
 
         masked_areas = []
         for ent_type, start, end, _ in spans:
