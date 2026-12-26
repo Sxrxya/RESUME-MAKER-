@@ -21,9 +21,10 @@ def _generate_pdf(html_content: str, output_path: str) -> str:
             page.set_content(html_content, wait_until="networkidle", timeout=60000)
             try:
                 page.evaluate("() => document.fonts.ready")
+                page.wait_for_function("() => window.__voltareAutoFitDone === true", timeout=5000)
             except Exception:
                 pass
-            page.wait_for_timeout(1000)
+            page.wait_for_timeout(300)
             page.pdf(
                 path=output_path,
                 format="A4",

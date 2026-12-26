@@ -611,6 +611,147 @@ body {{
         {ach_section}
     </div>
 </div>
+<script>
+(function () {{
+  function buildStandardVars(ratio) {{
+    var r = Math.min(1, Math.max(0, ratio));
+    var lerp = function (a, b) {{ return a + (b - a) * r; }};
+    return {{
+      '--line-height': lerp(1.16, 1.44).toFixed(2),
+      '--section-margin-top': lerp(6.0, 22.0).toFixed(1) + 'pt',
+      '--section-body-margin': lerp(2.5, 6.5).toFixed(1) + 'pt',
+      '--entry-margin-bottom': lerp(2.5, 12.0).toFixed(1) + 'pt',
+      '--bullet-margin-bottom': lerp(0.5, 4.5).toFixed(1) + 'pt',
+      '--content-padding': Math.round(lerp(26, 38)) + 'pt 36pt ' + Math.round(lerp(18, 30)) + 'pt 21pt',
+      '--font-size': lerp(10.0, 11.6).toFixed(2) + 'pt',
+      '--summary-margin-bottom': lerp(2.0, 6.0).toFixed(1) + 'pt'
+    }};
+  }}
+
+  function buildExtraSpaciousVars(ratio) {{
+    var r = Math.min(1, Math.max(0, ratio));
+    var lerp = function (a, b) {{ return a + (b - a) * r; }};
+    return {{
+      '--line-height': lerp(1.44, 1.56).toFixed(2),
+      '--section-margin-top': lerp(22.0, 38.0).toFixed(1) + 'pt',
+      '--section-body-margin': lerp(6.5, 10.0).toFixed(1) + 'pt',
+      '--entry-margin-bottom': lerp(12.0, 20.0).toFixed(1) + 'pt',
+      '--bullet-margin-bottom': lerp(4.5, 8.0).toFixed(1) + 'pt',
+      '--content-padding': Math.round(lerp(38, 44)) + 'pt 36pt ' + Math.round(lerp(30, 36)) + 'pt 21pt',
+      '--font-size': lerp(11.6, 11.8).toFixed(2) + 'pt',
+      '--summary-margin-bottom': lerp(6.0, 10.0).toFixed(1) + 'pt'
+    }};
+  }}
+
+  function buildCompressedVars(ratio) {{
+    var r = Math.min(1, Math.max(0, ratio));
+    var lerp = function (a, b) {{ return a + (b - a) * r; }};
+    return {{
+      '--line-height': lerp(1.16, 1.05).toFixed(2),
+      '--section-margin-top': lerp(6.0, 3.0).toFixed(1) + 'pt',
+      '--section-body-margin': lerp(2.5, 1.5).toFixed(1) + 'pt',
+      '--entry-margin-bottom': lerp(2.5, 1.0).toFixed(1) + 'pt',
+      '--bullet-margin-bottom': lerp(0.5, 0.0).toFixed(1) + 'pt',
+      '--content-padding': Math.round(lerp(26, 18)) + 'pt ' + Math.round(lerp(36, 30)) + 'pt ' + Math.round(lerp(18, 12)) + 'pt 21pt',
+      '--font-size': lerp(10.0, 8.6).toFixed(2) + 'pt',
+      '--summary-margin-bottom': lerp(2.0, 1.0).toFixed(1) + 'pt'
+    }};
+  }}
+
+  function applyVars(vars) {{
+    var root = document.documentElement;
+    Object.keys(vars).forEach(function (k) {{
+      root.style.setProperty(k, vars[k]);
+    }});
+  }}
+
+  function runAutoFit() {{
+    try {{
+      var pageEl = document.querySelector('.resume-page');
+      var contentEl = document.querySelector('.content');
+      if (!pageEl || !contentEl) {{
+        window.__voltareAutoFitDone = true;
+        return;
+      }}
+
+      var pageHeight = pageEl.clientHeight || (842 * (96 / 72));
+      function measureHeight() {{
+        var cs = window.getComputedStyle(contentEl);
+        var pb = parseFloat(cs.paddingBottom) || 24;
+        var children = contentEl.children;
+        if (!children || children.length === 0) return 0;
+        var last = children[children.length - 1];
+        var measured = last.offsetTop + last.offsetHeight + pb;
+        return contentEl.scrollHeight > pageHeight + 2
+          ? Math.max(measured, contentEl.scrollHeight)
+          : measured;
+      }}
+
+      applyVars(buildStandardVars(0));
+      var natural = measureHeight();
+      var remaining = pageHeight - natural;
+
+      if (remaining < -2) {{
+        var low = 0, high = 1, best = buildCompressedVars(1);
+        for (var i = 0; i < 10; i++) {{
+          var mid = (low + high) / 2;
+          var cand = buildCompressedVars(mid);
+          applyVars(cand);
+          if (measureHeight() <= pageHeight - 2) {{
+            best = cand;
+            high = mid;
+          }} else {{
+            low = mid;
+          }}
+        }}
+        applyVars(best);
+      }} else if (remaining > 16) {{
+        var lowE = 0, highE = 1, bestE = buildStandardVars(0);
+        var safeCeiling = pageHeight - 16;
+        for (var j = 0; j < 10; j++) {{
+          var midE = (lowE + highE) / 2;
+          var candE = buildStandardVars(midE);
+          applyVars(candE);
+          if (measureHeight() <= safeCeiling) {{
+            bestE = candE;
+            lowE = midE;
+          }} else {{
+            highE = midE;
+          }}
+        }}
+        applyVars(bestE);
+
+        // Secondary spacious pass for very low-content resumes
+        if (pageHeight - measureHeight() > 40) {{
+          var lowS = 0, highS = 1, bestS = bestE;
+          for (var k = 0; k < 8; k++) {{
+            var midS = (lowS + highS) / 2;
+            var candS = buildExtraSpaciousVars(midS);
+            applyVars(candS);
+            if (measureHeight() <= safeCeiling) {{
+              bestS = candS;
+              lowS = midS;
+            }} else {{
+              highS = midS;
+            }}
+          }}
+          applyVars(bestS);
+        }}
+      }}
+    }} finally {{
+      window.__voltareAutoFitDone = true;
+    }}
+  }}
+
+  if (document.fonts && document.fonts.ready) {{
+    document.fonts.ready.then(runAutoFit).catch(runAutoFit);
+  }} else if (document.readyState === 'loading') {{
+    document.addEventListener('DOMContentLoaded', runAutoFit);
+  }} else {{
+    runAutoFit();
+  }}
+}})();
+</script>
 </body>
 </html>'''
 

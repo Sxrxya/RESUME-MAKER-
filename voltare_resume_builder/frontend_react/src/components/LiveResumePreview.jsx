@@ -15,6 +15,21 @@ function buildStandardVars(ratio) {
   };
 }
 
+function buildExtraSpaciousVars(ratio) {
+  const r = Math.min(1, Math.max(0, ratio));
+  const lerp = (a, b) => a + (b - a) * r;
+  return {
+    '--resume-font-size': `${lerp(11.6, 11.8).toFixed(2)}pt`,
+    '--resume-line-height': `${lerp(1.44, 1.56).toFixed(2)}`,
+    '--resume-section-margin-top': `${lerp(22.0, 38.0).toFixed(1)}pt`,
+    '--resume-section-body-margin': `${lerp(6.5, 10.0).toFixed(1)}pt`,
+    '--resume-entry-margin-bottom': `${lerp(12.0, 20.0).toFixed(1)}pt`,
+    '--resume-bullet-margin-bottom': `${lerp(4.5, 8.0).toFixed(1)}pt`,
+    '--resume-content-padding': `${Math.round(lerp(38, 44))}pt 36pt ${Math.round(lerp(30, 36))}pt 21pt`,
+    '--resume-summary-margin-bottom': `${lerp(6.0, 10.0).toFixed(1)}pt`,
+  };
+}
+
 function buildCompressedVars(ratio) {
   const r = Math.min(1, Math.max(0, ratio));
   const lerp = (a, b) => a + (b - a) * r;
@@ -365,6 +380,24 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
         }
       }
       chosenVars = bestVars;
+      applyVarsToDoc(docEl, chosenVars);
+      if (pageHeight - measureContentHeight() > 40) {
+        let lowS = 0;
+        let highS = 1;
+        let bestS = bestVars;
+        for (let k = 0; k < 8; k++) {
+          const midS = (lowS + highS) / 2;
+          const candS = buildExtraSpaciousVars(midS);
+          applyVarsToDoc(docEl, candS);
+          if (measureContentHeight() <= safeCeiling) {
+            bestS = candS;
+            lowS = midS;
+          } else {
+            highS = midS;
+          }
+        }
+        chosenVars = bestS;
+      }
     }
 
     applyVarsToDoc(docEl, chosenVars);
