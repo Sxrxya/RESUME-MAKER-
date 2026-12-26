@@ -4,14 +4,14 @@ function buildStandardVars(ratio) {
   const r = Math.min(1, Math.max(0, ratio));
   const lerp = (a, b) => a + (b - a) * r;
   return {
-    '--resume-font-size': `${lerp(10.0, 11.3).toFixed(2)}pt`,
-    '--resume-line-height': `${lerp(1.16, 1.38).toFixed(2)}`,
-    '--resume-section-margin-top': `${lerp(6.0, 16.0).toFixed(1)}pt`,
-    '--resume-section-body-margin': `${lerp(2.5, 5.5).toFixed(1)}pt`,
-    '--resume-entry-margin-bottom': `${lerp(2.5, 8.0).toFixed(1)}pt`,
-    '--resume-bullet-margin-bottom': `${lerp(0.5, 3.5).toFixed(1)}pt`,
-    '--resume-content-padding': `${Math.round(lerp(26, 36))}pt 36pt ${Math.round(lerp(18, 30))}pt 21pt`,
-    '--resume-summary-margin-bottom': `${lerp(2.0, 5.0).toFixed(1)}pt`,
+    '--resume-font-size': `${lerp(10.0, 11.6).toFixed(2)}pt`,
+    '--resume-line-height': `${lerp(1.16, 1.44).toFixed(2)}`,
+    '--resume-section-margin-top': `${lerp(6.0, 22.0).toFixed(1)}pt`,
+    '--resume-section-body-margin': `${lerp(2.5, 6.5).toFixed(1)}pt`,
+    '--resume-entry-margin-bottom': `${lerp(2.5, 12.0).toFixed(1)}pt`,
+    '--resume-bullet-margin-bottom': `${lerp(0.5, 4.5).toFixed(1)}pt`,
+    '--resume-content-padding': `${Math.round(lerp(26, 38))}pt 36pt ${Math.round(lerp(18, 30))}pt 21pt`,
+    '--resume-summary-margin-bottom': `${lerp(2.0, 6.0).toFixed(1)}pt`,
   };
 }
 
@@ -347,7 +347,7 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
       if (!fitted && measureContentHeight() > pageHeight + 2) {
         overflowing = true;
       }
-    } else if ((isAutoFitActive || coverageRatio >= 0.65) && remaining > 18) {
+    } else if (remaining > 16) {
       let low = 0;
       let high = 1;
       let bestVars = baselineVars;
@@ -365,8 +365,6 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
         }
       }
       chosenVars = bestVars;
-    } else if (remaining > 20 && coverageRatio < 0.65) {
-      chosenVars = buildStandardVars(0.35);
     }
 
     applyVarsToDoc(docEl, chosenVars);
