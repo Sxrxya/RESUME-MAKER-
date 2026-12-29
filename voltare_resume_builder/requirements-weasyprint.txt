@@ -1,0 +1,5 @@
+# Needed only when PDF_ENGINE=weasyprint. Also requires Pango (see Dockerfile).
+# Pinned exactly: the auto-fit code in backend/weasyprint_worker.py reads
+# WeasyPrint's internal layout boxes, so rerun tests/test_pdf_engines.py and
+# benchmarks/compare_engines.py before upgrading.
+weasyprint==70.0

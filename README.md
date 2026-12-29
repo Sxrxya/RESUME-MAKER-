@@ -12,7 +12,7 @@ Candidates enter their information into predefined input fields. The application
 - **Authentic Voltare Watermark**: Preserves the original 8-bit soft-mask pale-pink wing watermark behind text.
 - **Real-Time Live Preview**: Two-panel Streamlit desktop interface displaying immediate updates as you type.
 - **Pixel-Free Candidate Validation**: Validation reports clear, actionable guidance strictly in **characters** and **lines** (no technical pixel or point jargon).
-- **Production PDF Generation**: High-fidelity Chromium/Playwright PDF rendering with automated PyMuPDF page-budget verification.
+- **Production PDF Generation**: High-fidelity Chromium/Playwright or WeasyPrint PDF rendering (`PDF_ENGINE`) with automated PyMuPDF page-budget verification.
 - **Dual Design Systems**:
   - **Resume Document**: Exact reproduction of the official Voltare PDF layout and typography.
   - **Application UI**: Dark luxury branding inspired by [voltare.in](https://www.voltare.in/) (obsidian `#0d0d0d`, warm gold `#c9a84c`, Cormorant SC).
@@ -34,7 +34,7 @@ Candidates enter their information into predefined input fields. The application
     │   ├── validation.py           # Character and line validation engine
     │   ├── layout_engine.py        # Line budget and space verification
     │   ├── resume_renderer.py      # HTML/CSS generator with watermark
-    │   ├── pdf_generator.py        # Playwright PDF export & PyMuPDF check
+    │   ├── pdf_generator.py        # PDF engine selection & PyMuPDF check
     │   ├── watermark_extractor.py  # Soft-mask alpha extractor
     │   └── template_parser.py      # Geometry parser
     ├── config/

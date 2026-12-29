@@ -38,7 +38,10 @@ voltare_resume_builder/
 │   ├── validation.py           # Character, required field, and line validation engine
 │   ├── layout_engine.py        # Height allocation and visual-space measurement
 │   ├── resume_renderer.py      # HTML/CSS generator with Google Fonts & watermark
-│   └── pdf_generator.py        # Playwright & PyMuPDF PDF compilation and verification
+│   ├── pdf_generator.py        # PDF engine selection, Chromium export, PyMuPDF verification
+│   ├── weasyprint_engine.py    # WeasyPrint worker pool: timeouts, concurrency, errors
+│   ├── weasyprint_worker.py    # Child process that renders with WeasyPrint
+│   └── pdf_assets/             # Bundled fonts and WeasyPrint-only CSS
 │
 ├── frontend/
 │   ├── __init__.py
@@ -110,7 +113,49 @@ pip install -r requirements.txt
 ```bash
 python -m playwright install chromium
 ```
-*Chromium is required for generating PDF files from the app.*
+*Chromium is required for PDF export unless you use the WeasyPrint engine.*
+
+#### PDF engines
+
+`PDF_ENGINE` selects the renderer. Restart the server after changing it.
+
+| Value | Needs |
+|---|---|
+| `chromium` (default) | Playwright and Chromium |
+| `weasyprint` | `pip install -r requirements-weasyprint.txt` and the Pango library (included in the Docker image) |
+
+Optional WeasyPrint settings:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PDF_MAX_CONCURRENCY` | CPU count, at most 2 | Renders at the same time |
+| `PDF_RENDER_TIMEOUT_SECONDS` | 30 | A render is killed after this |
+| `PDF_QUEUE_TIMEOUT_SECONDS` | 30 | Wait for a free worker before a 503 |
+| `PDF_WORKER_MEMORY_MB` | 1024 | Address-space limit per worker (Linux) |
+| `PDF_WORKER_MAX_JOBS` | 100 | Renders before a worker is replaced |
+| `PDF_MAX_HTML_BYTES`, `PDF_MAX_IMAGE_BYTES`, `PDF_MAX_IMAGE_PIXELS` | 2 MB, 5 MB, 20 million | Input limits |
+
+**Switch to WeasyPrint:** set `PDF_ENGINE=weasyprint`. **Roll back:** set
+`PDF_ENGINE=chromium` or remove it. The default Docker image contains both
+engines, so neither needs a rebuild. An image built with
+`--build-arg INSTALL_CHROMIUM=false` is much smaller but can only use WeasyPrint.
+
+#### Google Cloud Run
+
+```bash
+gcloud run deploy voltare-resume --source . --region REGION \
+  --cpu 2 --memory 2Gi --concurrency 20 --max-instances 1 \
+  --set-env-vars PDF_ENGINE=weasyprint
+```
+
+Keep `--max-instances 1`: a generated PDF is fetched by a second request, and
+admin sessions are held in memory, so both fail if another instance answers.
+
+#### Compare and benchmark the engines
+
+See the docstrings in `benchmarks/render_cases.py`, `compare_engines.py` and
+`benchmark.py`. The rendering tests in `tests/test_pdf_engines.py` are skipped
+when WeasyPrint is not installed.
 
 ### 3. Launch the Application:
 

@@ -10,8 +10,10 @@ import re
 import secrets
 import sys
 import tempfile
+import threading
 import time
 import uuid
+from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Response, UploadFile
@@ -31,7 +33,7 @@ from frontend.candidate_form import LIMITS, SAMPLE_CANDIDATE_DATA
 from backend.flexible_renderer import render_flexible_html
 from backend.flexible_validation import validate_flexible_resume
 from backend.layout_engine import get_validation_summary, validate_layout
-from backend.pdf_generator import generate_pdf_sync, verify_pdf
+from backend.pdf_generator import generate_pdf_sync, get_pdf_engine, verify_pdf
 from backend.resume_masker import PDFProcessingError, mask_resume_file
 from backend.resume_import import MAX_UPLOAD_BYTES, ResumeImportError, analyze_resume
 from backend.resume_renderer import render_resume_html
@@ -41,13 +43,40 @@ from backend.watermark_extractor import (
     get_watermark_path,
     verify_watermark_exists,
 )
+from backend.weasyprint_engine import (
+    PDFEngineBusy,
+    PDFEngineError,
+    PDFEngineUnavailable,
+    PDFInputTooLarge,
+    get_pool,
+    shutdown as shutdown_weasyprint,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def _warm_up_weasyprint() -> None:
+    try:
+        get_pool().warm_up()
+    except Exception as exc:
+        logger.error("WeasyPrint warm-up failed (%s)", type(exc).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # An invalid PDF_ENGINE stops the server here instead of failing each export.
+    if get_pdf_engine() == "weasyprint":
+        threading.Thread(target=_warm_up_weasyprint, daemon=True).start()
+    yield
+    shutdown_weasyprint()
+
 
 app = FastAPI(
     title="Voltare Resume Builder API",
     description="Backend API serving the Voltare Resume Builder React application",
     version="1.0.0",
+    lifespan=lifespan,
 )
-logger = logging.getLogger(__name__)
 
 # Enable CORS for local React dev server
 app.add_middleware(
@@ -57,6 +86,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+MAX_PDF_REQUEST_BYTES = 2 * 1024 * 1024
+PDF_ROUTES = {"/api/generate-pdf", "/api/generate-flexible-pdf", "/api/resume-import/download"}
+
+
+@app.middleware("http")
+async def limit_pdf_request_size(request, call_next):
+    length = request.headers.get("content-length", "0")
+    if request.url.path in PDF_ROUTES and length.isdigit() and int(length) > MAX_PDF_REQUEST_BYTES:
+        return JSONResponse(status_code=413, content={"detail": "The resume is too large to export."})
+    return await call_next(request)
+
+
+def _pdf_error_status(exc: Exception) -> int:
+    if isinstance(exc, (PDFEngineBusy, PDFEngineUnavailable)):
+        return 503
+    if isinstance(exc, PDFInputTooLarge):
+        return 413
+    return 500
+
 
 WATERMARK_PATH = get_watermark_path()
 GENERATED_DIR = os.path.join(PROJECT_ROOT, "generated")
@@ -198,6 +247,8 @@ def download_imported_resume(payload: ResumeImportRenderRequest):
                     "with the same Python environment used by the backend, then restart it."
                 ),
             ) from exc
+        if isinstance(exc, PDFEngineError):
+            raise HTTPException(status_code=_pdf_error_status(exc), detail=str(exc)) from exc
         raise HTTPException(
             status_code=500,
             detail="The resume PDF could not be generated. Please try again.",
@@ -244,7 +295,7 @@ def get_preview(payload: ResumePayload):
 @app.post("/api/generate-pdf")
 def generate_pdf_endpoint(payload: ResumePayload):
     """
-    Generate PDF using backend Playwright engine and verify with PyMuPDF.
+    Generate PDF using the configured engine and verify with PyMuPDF.
     """
     resume_data = payload.data
     char_validation = validate_all(resume_data)
@@ -274,7 +325,7 @@ def generate_pdf_endpoint(payload: ResumePayload):
         }
     except Exception as e:
         # Return error details so frontend can offer HTML fallback
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=_pdf_error_status(e), detail=str(e))
 
 
 def _cleanup_file(path: str) -> None:
@@ -327,7 +378,7 @@ def download_html(payload: ResumePayload):
 @app.post("/api/generate-flexible-pdf")
 def generate_flexible_pdf_endpoint(payload: ResumePayload):
     """
-    Generate single-page PDF for Mode 2 & Mode 3 using backend Playwright engine.
+    Generate single-page PDF for Mode 2 & Mode 3 using the configured engine.
     """
     resume_data = payload.data
     validation = validate_flexible_resume(resume_data)
@@ -359,7 +410,7 @@ def generate_flexible_pdf_endpoint(payload: ResumePayload):
             "download_url": f"/api/download-flexible-pdf?id={file_id}&fn={download_name}",
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=_pdf_error_status(e), detail=str(e))
 
 
 @app.get("/api/download-flexible-pdf")

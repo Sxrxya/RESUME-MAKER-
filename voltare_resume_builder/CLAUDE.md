@@ -65,10 +65,17 @@ The renderers build HTML and CSS inline in Python. `templates/resume.html`, `tem
 
 1. The preview component measures the rendered DOM and picks spacing and font values. Flexible mode uses `src/utils/layout/` (entry point `layoutOptimizer.js`); strict mode does it inside `LiveResumePreview.jsx`.
 2. `onLayoutComputed` stores the result in a ref, sent as `layout_overrides` with the PDF request. The formats differ: strict sends snake_case keys (`line_height`, `font_size`), flexible sends `paddingY` plus a `cssVariables` map of `--flex-*` names. Without overrides, the renderers fall back to their own density heuristics.
-3. The backend re-validates (400 on failure), renders HTML, and `pdf_generator.py` prints it with Playwright. It runs in a separate thread with a Proactor event loop because of Windows.
+3. The backend re-validates (400 on failure), renders HTML, and `pdf_generator.py` prints it with the engine in `PDF_ENGINE`: `chromium` (default; Playwright in a separate thread with a Proactor event loop because of Windows) or `weasyprint`.
 4. The PDF is a temp file fetched through a returned `download_url` and deleted after download.
 
-`verify_pdf()` reports page count but does not block an overflowing export; the frontend overflow check is what disables the download. Rendered HTML loads Google Fonts, so PDF output depends on network access.
+`verify_pdf()` reports page count but does not block an overflowing export; the frontend overflow check is what disables the download. Rendered HTML loads Google Fonts, so Chromium PDF output depends on network access; WeasyPrint uses the copies in `backend/pdf_assets/fonts`.
+
+WeasyPrint engine (`weasyprint_engine.py` is the worker pool in the API process, `weasyprint_worker.py` the child process):
+
+- `pdf_assets/weasyprint.css` overrides template CSS for this engine only. Vertical flex columns must be listed there as block flow: nested flex takes WeasyPrint 15 to 40+ seconds per page.
+- It runs no JavaScript, so `Renderer._auto_fit()` ports the fitting `<script>` in `flexible_renderer.py`. Change both together.
+- The fetcher allows only `data:image/` URLs. Anything else fails the export rather than being dropped.
+- After any template change, run `tests/test_pdf_engines.py` in the Docker image and `benchmarks/compare_engines.py`.
 
 ### Other subsystems
 

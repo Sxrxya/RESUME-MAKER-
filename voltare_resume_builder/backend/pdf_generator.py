@@ -1,7 +1,49 @@
-"""PDF generation using Playwright and verification using PyMuPDF."""
+"""PDF generation (Chromium or WeasyPrint) and verification using PyMuPDF.
+
+The PDF_ENGINE environment variable selects the renderer: `chromium` (default)
+or `weasyprint`. It is read on every call and both write the same A4 output.
+"""
 import os
+import re
 import sys
+import tempfile
 import threading
+import time
+
+ENGINES = ("chromium", "weasyprint")
+EXPORT_TTL_SECONDS = 60 * 60
+
+
+def get_pdf_engine() -> str:
+    engine = (os.environ.get("PDF_ENGINE") or "chromium").strip().lower()
+    if engine not in ENGINES:
+        raise ValueError(f"PDF_ENGINE must be one of {', '.join(ENGINES)}")
+    return engine
+
+
+def generate_pdf_sync(html_content: str, output_path: str) -> str:
+    """Render HTML to a PDF file with the configured engine."""
+    _remove_stale_exports()
+    if get_pdf_engine() == "weasyprint":
+        from backend.weasyprint_engine import generate_pdf
+
+        return generate_pdf(html_content, output_path)
+    return _generate_with_chromium(html_content, output_path)
+
+
+def _remove_stale_exports() -> None:
+    """Delete exports that were generated but never downloaded."""
+    cutoff = time.time() - EXPORT_TTL_SECONDS
+    try:
+        with os.scandir(tempfile.gettempdir()) as entries:
+            for entry in entries:
+                if (
+                    re.fullmatch(r"voltare_(flex_)?[a-f0-9]{32}\.pdf", entry.name)
+                    and entry.stat().st_mtime < cutoff
+                ):
+                    os.remove(entry.path)
+    except OSError:
+        pass
 
 
 def _generate_pdf(html_content: str, output_path: str) -> str:
@@ -38,7 +80,7 @@ def _generate_pdf(html_content: str, output_path: str) -> str:
     return output_path
 
 
-def generate_pdf_sync(html_content: str, output_path: str) -> str:
+def _generate_with_chromium(html_content: str, output_path: str) -> str:
     """Generate a PDF in an isolated thread with Proactor event loop on Windows."""
     result = []
     errors = []

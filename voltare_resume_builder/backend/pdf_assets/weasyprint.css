@@ -1,0 +1,63 @@
+/*
+ * Applied only by the WeasyPrint engine, on top of the CSS inside each resume.
+ * Chromium and the browser previews never load this file.
+ *
+ * It does not change the design. It rewrites constructs that WeasyPrint lays
+ * out extremely slowly into ones with the same geometry:
+ *
+ * 1. Vertical flex columns become block flow. Nested flex containers are
+ *    measured recursively, which took 15 to 40+ seconds per resume.
+ *    `flow-root` keeps child margins from collapsing, as flex items do, and
+ *    the `+` margins reproduce `gap`.
+ * 2. `overflow-wrap: anywhere` becomes `break-word`. Both break long words at
+ *    the same places; `anywhere` also makes every minimum-width calculation
+ *    split text character by character. `min-width: 0` restores its one other
+ *    effect, letting row items shrink below their longest word.
+ *
+ * !important is needed because WeasyPrint applies this file before the
+ * document's own <style>. If a template gains a new flex column, add it here.
+ */
+.sections-box, .skills-box, .items, .content { display: block !important; }
+.sheet > *, .sec, .item, .item > .bullets, .skills-box, .items, .content > * { display: flow-root !important; }
+.sections-box > * + * { margin-top: var(--gap, 14px) !important; }
+.skills-box > * + * { margin-top: var(--skill-gap, 3px) !important; }
+.items > * + * { margin-top: var(--item-gap) !important; }
+
+.sheet, .resume-page { overflow-wrap: break-word !important; }
+.topline > *, .subline > *, .skill-row > span, .entry-left { min-width: 0 !important; }
+.topline > .loc, .topline > .date, .subline > .date { min-width: auto !important; }
+
+/* Adjacent margins add up in a flex column but collapse in block flow. */
+.contact-info { margin-bottom: 0 !important; padding-bottom: 5pt !important; }
+
+/* WeasyPrint drops link annotations inside inline-flex boxes. These are
+   already flex items, so block is equivalent. */
+.flex-contact-item { display: block !important; }
+
+/* One fixed page. 1123px and 842pt are a fraction taller than A4, and block
+   boxes are split at the page end even with `overflow: hidden`; inline-block
+   boxes never are, so overlong content is clipped as in Chromium. */
+.sheet, .resume-page {
+    display: inline-block !important;
+    vertical-align: top;
+    height: 297mm !important;
+    max-height: 297mm !important;
+}
+
+/* Chromium paints list discs itself; WeasyPrint uses the font's much smaller
+   bullet glyph. Draw the disc with Chromium's size and position. */
+.bullets { list-style: none !important; }
+.bullets li { position: relative; }
+.bullets li::before {
+    content: '';
+    position: absolute;
+    left: calc(-9px - 0.47em);
+    top: calc(var(--lh) * 0.5em - 0.14em);
+    width: 0.32em;
+    height: 0.32em;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Browsers snap fractional border widths down to whole pixels. */
+.sheet > header, .section-heading { border-bottom-width: 1px !important; }
