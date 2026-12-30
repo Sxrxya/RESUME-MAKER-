@@ -45,6 +45,7 @@ import {
   isValidLinkedIn,
   isTemplatePlaceholder,
 } from '../utils/contactValidation';
+import { trackPdfGenerated } from '../utils/trackVisit';
 
 const STORAGE_KEYS = {
   standard: 'voltare_standard_v1',
@@ -451,6 +452,7 @@ export default function ResumeBuilder({ initialMode }) {
         setToastMessage('⚠️ PDF generation did not return a download link.');
         return;
       }
+      trackPdfGenerated();
 
       const fileResp = await fetch(resData.download_url);
       if (!fileResp.ok) {

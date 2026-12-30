@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { toStructuredData, estimateLines } from '../constants/limits';
 import { isValidEmail, isValidPhone, isValidLinkedIn } from '../utils/contactValidation';
+import { trackPdfGenerated } from '../utils/trackVisit';
 
 export default function ValidationExport({
   formData,
@@ -108,6 +109,7 @@ export default function ValidationExport({
 
       const resData = await response.json();
       setPdfDownloadUrl(resData.download_url);
+      trackPdfGenerated();
 
       // Strictly trigger direct .pdf file download (no Print / Save As dialog)
       const fileResp = await fetch(resData.download_url);

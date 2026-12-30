@@ -304,6 +304,14 @@ export default function AdminDashboard() {
           <button
             type="button"
             className="admin-nav-btn secondary"
+            onClick={() => navigate('/admin/analytics')}
+            title="See how many people visit and generate a PDF"
+          >
+            Analytics
+          </button>
+          <button
+            type="button"
+            className="admin-nav-btn secondary"
             onClick={handleReturnHome}
             title="Return to the public Resume Builder"
           >

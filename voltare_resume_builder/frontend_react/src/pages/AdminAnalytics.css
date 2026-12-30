@@ -1,0 +1,63 @@
+.analytics-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.analytics-periods .admin-nav-btn[aria-pressed='true'] {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.analytics-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.analytics-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.analytics-value {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text);
+  font-variant-numeric: lining-nums;
+}
+
+.analytics-note {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.analytics-table-wrap {
+  overflow-x: auto;
+}
+
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.analytics-table th,
+.analytics-table td {
+  padding: 10px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.analytics-table th:first-child {
+  text-align: left;
+}
+
+.analytics-table thead th {
+  font-size: 14px;
+  color: var(--color-muted);
+}

@@ -145,11 +145,30 @@ engines, so neither needs a rebuild. An image built with
 ```bash
 gcloud run deploy voltare-resume --source . --region REGION \
   --cpu 2 --memory 2Gi --concurrency 20 --max-instances 1 \
-  --set-env-vars PDF_ENGINE=weasyprint
+  --update-env-vars PDF_ENGINE=weasyprint
 ```
 
 Keep `--max-instances 1`: a generated PDF is fetched by a second request, and
 admin sessions are held in memory, so both fail if another instance answers.
+
+#### Visitor analytics (Teable)
+
+`/admin/analytics` shows how many people entered the site and how many generated
+a PDF. Each browser counts once per day (Indian time); no personal data is stored.
+
+1. In Teable, create a table with exactly these columns: `Date` (single line
+   text, first column), `Entered` (number) and `Generated PDF` (number).
+2. Create a personal access token that can edit data in that base.
+3. Set these on the server:
+
+| Variable | Value |
+|---|---|
+| `TEABLE_API_TOKEN` | The access token. Keep it out of the code. |
+| `TEABLE_TABLE_ID` | The part of the table's address starting with `tbl` |
+| `TEABLE_BASE_URL` | Only for a self-hosted Teable; default `https://app.teable.ai` |
+
+Counting needs `--max-instances 1`, because Teable has no atomic increment.
+Without these variables, or if Teable is down, the rest of the site is unaffected.
 
 #### Compare and benchmark the engines
 

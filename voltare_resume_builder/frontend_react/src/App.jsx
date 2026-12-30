@@ -4,8 +4,10 @@ import ResumeBuilder from './pages/ResumeBuilder';
 import ResumeHome from './pages/ResumeHome';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminAnalytics from './pages/AdminAnalytics';
 import TargetCursor from './components/TargetCursor';
 import VoltareLoader from './components/VoltareLoader';
+import { trackEntered } from './utils/trackVisit';
 
 const TARGET_CURSOR_ENABLED = false;
 
@@ -42,7 +44,7 @@ export default function App() {
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      {showLoader && <VoltareLoader onComplete={() => setShowLoader(false)} />}
+      {showLoader && <VoltareLoader onComplete={() => { setShowLoader(false); trackEntered(); }} />}
       <HashRedirect />
       {TARGET_CURSOR_ENABLED && (
         <TargetCursor targetSelector="button, a, input, textarea, select, [role='tab'], [role='button']" />
@@ -64,6 +66,7 @@ export default function App() {
         {/* Dedicated Admin Dashboard Routes */}
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/analytics" element={<AdminAnalytics />} />
 
         {/* Fallback to Resume Builder */}
         <Route path="*" element={<Navigate to="/" replace />} />

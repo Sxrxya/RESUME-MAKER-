@@ -30,6 +30,7 @@ if PROJECT_ROOT not in sys.path:
 
 from frontend.candidate_form import LIMITS, SAMPLE_CANDIDATE_DATA
 
+from backend import analytics
 from backend.flexible_renderer import render_flexible_html
 from backend.flexible_validation import validate_flexible_resume
 from backend.layout_engine import get_validation_summary, validate_layout
@@ -560,6 +561,40 @@ def admin_logout(token: str = Depends(require_admin_token)):
     """Revoke the current admin session."""
     ADMIN_SESSIONS.pop(token, None)
     return {"success": True}
+
+
+class AnalyticsEvent(BaseModel):
+    event: Literal["entered", "generated_pdf"]
+
+
+@app.post("/api/analytics/event")
+def record_analytics_event(payload: AnalyticsEvent):
+    """Add one to today's anonymous counter. The website ignores failures."""
+    try:
+        analytics.counter.add(payload.event)
+    except Exception as exc:
+        if not isinstance(exc, analytics.AnalyticsNotConfigured):
+            logger.error("Analytics event was not counted (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Analytics is unavailable.") from exc
+    return {"success": True}
+
+
+@app.get("/api/admin/analytics", dependencies=[Depends(require_admin_token)])
+def get_analytics():
+    """Daily visitor and PDF counts for the admin analytics page."""
+    try:
+        return analytics.daily_counts()
+    except analytics.AnalyticsNotConfigured as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Analytics is not connected yet. Set TEABLE_API_TOKEN and TEABLE_TABLE_ID on the server.",
+        ) from exc
+    except Exception as exc:
+        logger.error("Analytics could not be loaded (%s)", type(exc).__name__)
+        message = str(exc) if isinstance(exc, analytics.AnalyticsUnavailable) else ""
+        raise HTTPException(
+            status_code=502, detail=f"The analytics could not be loaded from Teable. {message}".strip()
+        ) from exc
 
 
 @app.post("/api/admin/mask-resumes", dependencies=[Depends(require_admin_token)])

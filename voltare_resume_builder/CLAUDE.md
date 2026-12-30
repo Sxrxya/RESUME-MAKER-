@@ -81,6 +81,7 @@ WeasyPrint engine (`weasyprint_engine.py` is the worker pool in the API process,
 
 - **Resume import** (`backend/resume_import.py`, `/api/resume-import/*`): local regex-based extraction and classification of PDF/DOCX, mapped to all three categories. The UI, `pages/ResumeImport.jsx`, is currently not routed (`/upload` redirects to `/`).
 - **Admin masking** (`backend/resume_masker.py`, `/api/admin/*`, `/admin`): masks phone, email, LinkedIn and GitHub details in uploaded PDF/DOCX files, each with its own mask text and link destination (`LINK_DESTINATIONS`); other links go to voltare.in. If PyMuPDF cannot repair a PDF, it uses the `qpdf` binary when one is on PATH.
+- **Visitor analytics** (`backend/analytics.py`, `/api/analytics/event`, `/api/admin/analytics`, `pages/AdminAnalytics.jsx`): two anonymous daily counters in a Teable table, sent from `src/utils/trackVisit.js`. Failures must never affect visitors. Correct only with one API instance.
 - Admin sessions and the masked-file registry are in-memory dicts in `api_server.py`, so they are lost on restart and not shared between workers or instances. Admin credentials are hardcoded in the same file.
 - **`frontend/`** is the legacy Streamlit UI, but `api_server.py` imports `LIMITS` and `SAMPLE_CANDIDATE_DATA` from `frontend/candidate_form.py`. Do not delete it, and keep it importable without Streamlit installed.
 
