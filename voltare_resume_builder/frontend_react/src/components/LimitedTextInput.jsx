@@ -5,6 +5,7 @@ export default function LimitedTextInput({
   label,
   value = "",
   onChange,
+  onBlur,
   maxChars = 999,
   required = false,
   placeholder = "",
@@ -39,6 +40,7 @@ export default function LimitedTextInput({
         style={error ? { borderColor: '#c62828' } : undefined}
         value={value}
         onChange={handleChange}
+        onBlur={onBlur}
         maxLength={maxChars}
         placeholder={placeholder}
       />

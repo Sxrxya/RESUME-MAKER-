@@ -3,7 +3,7 @@ import SectionHeader from '../SectionHeader';
 import LimitedTextInput from '../LimitedTextInput';
 import LimitedTextArea from '../LimitedTextArea';
 import Tabs from '../Tabs';
-import { LIMITS } from '../../constants/limits';
+import { LIMITS, normalizeMonthAbbreviations } from '../../constants/limits';
 
 export default function ResearchProjects({ data, onChange }) {
   const [activeSubTab, setActiveSubTab] = useState('res_1');
@@ -53,15 +53,25 @@ export default function ResearchProjects({ data, onChange }) {
           placeholder={p.organization.placeholder}
         />
         <LimitedTextInput
-          name={`res_${idx}_additional`}
-          label={p.additional_info.label}
-          value={data[`res_${idx}_additional`]}
+          name={`res_${idx}_location`}
+          label={p.location.label}
+          value={data[`res_${idx}_location`]}
           onChange={onChange}
-          maxChars={p.additional_info.max_chars}
+          maxChars={p.location.max_chars}
           required={false}
-          placeholder={p.additional_info.placeholder}
+          placeholder={p.location.placeholder}
         />
       </div>
+
+      <LimitedTextInput
+        name={`res_${idx}_additional`}
+        label={p.additional_info.label}
+        value={data[`res_${idx}_additional`]}
+        onChange={onChange}
+        maxChars={p.additional_info.max_chars}
+        required={false}
+        placeholder={p.additional_info.placeholder}
+      />
 
       <div className="grid-2">
         <LimitedTextInput
@@ -69,18 +79,20 @@ export default function ResearchProjects({ data, onChange }) {
           label={p.start_date.label}
           value={data[`res_${idx}_start`]}
           onChange={onChange}
+          onBlur={() => onChange(`res_${idx}_start`, normalizeMonthAbbreviations(data[`res_${idx}_start`]))}
           maxChars={p.start_date.max_chars}
           required={isCompulsory}
-          placeholder={p.start_date.placeholder}
+          placeholder="e.g. JAN 2024"
         />
         <LimitedTextInput
           name={`res_${idx}_end`}
           label={p.end_date.label}
           value={data[`res_${idx}_end`]}
           onChange={onChange}
+          onBlur={() => onChange(`res_${idx}_end`, normalizeMonthAbbreviations(data[`res_${idx}_end`]))}
           maxChars={p.end_date.max_chars}
           required={isCompulsory}
-          placeholder={p.end_date.placeholder}
+          placeholder="e.g. APR 2024"
         />
       </div>
 

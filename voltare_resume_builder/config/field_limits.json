@@ -81,10 +81,10 @@
                 "placeholder": "(GPA \u2013 X.X)"
             },
             "graduation_date": {
-                "max_chars": 20,
+                "max_chars": 30,
                 "required": true,
-                "label": "Graduation Date",
-                "placeholder": "mon YYYY"
+                "label": "Duration (From - To)",
+                "placeholder": "e.g. FEB 2022 - MAR 2025"
             },
             "relevant_courses": {
                 "max_chars": 80,
@@ -108,6 +108,12 @@
                 "required": true,
                 "label": "University/Organization",
                 "placeholder": "ABC University"
+            },
+            "location": {
+                "max_chars": 40,
+                "required": false,
+                "label": "Location",
+                "placeholder": "e.g. Mumbai, India or Remote"
             },
             "additional_info": {
                 "max_chars": 60,

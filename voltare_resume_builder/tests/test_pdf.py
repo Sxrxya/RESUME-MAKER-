@@ -116,7 +116,8 @@ class TestResumeRendering(unittest.TestCase):
 
     def test_achievement_label_does_not_include_if_any(self):
         html = render_resume_html(self._make_data())
-        self.assertIn("○ Achievement:</strong> Won national hackathon", html)
+        self.assertIn("Achievement:</strong> Won national hackathon", html)
+        self.assertNotIn("ach-line indent", html)
         self.assertNotIn("Achievement(if any)", html)
 
     def test_awards_label_does_not_include_if_any(self):

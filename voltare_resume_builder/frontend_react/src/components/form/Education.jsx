@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import SectionHeader from '../SectionHeader';
 import LimitedTextInput from '../LimitedTextInput';
 import Tabs from '../Tabs';
-import { LIMITS } from '../../constants/limits';
+import { LIMITS, normalizeMonthAbbreviations } from '../../constants/limits';
 
 export default function Education({ data, onChange }) {
   const [activeSubTab, setActiveSubTab] = useState('edu_1');
@@ -118,12 +118,13 @@ export default function Education({ data, onChange }) {
       <div className="grid-2">
         <LimitedTextInput
           name={`edu_${idx}_date`}
-          label={isSchool ? "Year of Passing" : "Graduation Date"}
+          label="Duration (From - To)"
           value={data[`edu_${idx}_date`]}
           onChange={onChange}
+          onBlur={() => onChange(`edu_${idx}_date`, normalizeMonthAbbreviations(data[`edu_${idx}_date`]))}
           maxChars={p.graduation_date.max_chars}
           required={isRequired}
-          placeholder="e.g. May 2024"
+          placeholder="e.g. FEB 2022 - MAR 2025"
         />
         <LimitedTextInput
           name={`edu_${idx}_city`}

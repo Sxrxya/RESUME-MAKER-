@@ -3,7 +3,7 @@ import SectionHeader from '../SectionHeader';
 import LimitedTextInput from '../LimitedTextInput';
 import LimitedTextArea from '../LimitedTextArea';
 import Tabs from '../Tabs';
-import { LIMITS } from '../../constants/limits';
+import { LIMITS, normalizeMonthAbbreviations } from '../../constants/limits';
 
 export default function ProfessionalExperience({ data, onChange }) {
   const [activeSubTab, setActiveSubTab] = useState('exp_1');
@@ -70,18 +70,20 @@ export default function ProfessionalExperience({ data, onChange }) {
           label={fields.start_date.label}
           value={data[`exp_${idx}_start`]}
           onChange={onChange}
+          onBlur={() => onChange(`exp_${idx}_start`, normalizeMonthAbbreviations(data[`exp_${idx}_start`]))}
           maxChars={fields.start_date.max_chars}
           required={fields.start_date.required}
-          placeholder={fields.start_date.placeholder}
+          placeholder="e.g. MAY 2023"
         />
         <LimitedTextInput
           name={`exp_${idx}_end`}
           label={fields.end_date.label}
           value={data[`exp_${idx}_end`]}
           onChange={onChange}
+          onBlur={() => onChange(`exp_${idx}_end`, normalizeMonthAbbreviations(data[`exp_${idx}_end`]))}
           maxChars={fields.end_date.max_chars}
           required={fields.end_date.required}
-          placeholder={fields.end_date.placeholder}
+          placeholder="e.g. JUL 2023"
         />
       </div>
 

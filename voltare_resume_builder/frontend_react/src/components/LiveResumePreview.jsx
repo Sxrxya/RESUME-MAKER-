@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
+import { normalizeMonthAbbreviations } from '../constants/limits';
 
 function buildStandardVars(ratio) {
   const r = Math.min(1, Math.max(0, ratio));
@@ -121,7 +122,7 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     const eduCity = data[`edu_${idx}_city`] || "";
     const program = data[`edu_${idx}_program`] || "";
     const gpa = data[`edu_${idx}_gpa`] || "";
-    const gradDate = data[`edu_${idx}_date`] || "";
+    const gradDate = normalizeMonthAbbreviations(data[`edu_${idx}_date`] || "");
     const courses = data[`edu_${idx}_courses`] || "";
 
     if (!uni && !program && !eduCity) return null;
@@ -166,23 +167,25 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
   const resEntries = [1, 2, 3].map((idx) => {
     const title = data[`res_${idx}_title`] || "";
     const org = data[`res_${idx}_org`] || "";
+    const location = data[`res_${idx}_location`] || "";
     const additional = data[`res_${idx}_additional`] || "";
-    const start = data[`res_${idx}_start`] || "";
-    const end = data[`res_${idx}_end`] || "";
+    const start = normalizeMonthAbbreviations(data[`res_${idx}_start`] || "");
+    const end = normalizeMonthAbbreviations(data[`res_${idx}_end`] || "");
     const b1 = data[`res_${idx}_b1`] || "";
     const b2 = data[`res_${idx}_b2`] || "";
 
     if (!title && !org && !b1 && !b2) return null;
 
     const dates = start || end ? `${start} – ${end}` : "";
+    const orgLocation = [org, location].filter(Boolean).join(", ");
 
     return (
       <div key={`res-${idx}`} className="resume-research-entry">
         <div className="resume-entry-row">
           <span className="resume-entry-left">
             {title && <strong>{title}</strong>}
-            {title && org && ", "}
-            {org && <em>{org}</em>}
+            {title && orgLocation && ", "}
+            {orgLocation && <em>{orgLocation}</em>}
           </span>
           <span className="resume-entry-right">
             <strong>{dates}</strong>
@@ -208,8 +211,8 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     const company = data[`exp_${idx}_company`] || "";
     const domain = data[`exp_${idx}_domain`] || "";
     const role = data[`exp_${idx}_role`] || "";
-    const start = data[`exp_${idx}_start`] || "";
-    const end = data[`exp_${idx}_end`] || "";
+    const start = normalizeMonthAbbreviations(data[`exp_${idx}_start`] || "");
+    const end = normalizeMonthAbbreviations(data[`exp_${idx}_end`] || "");
     const validBullets = bullets.filter(Boolean);
 
     if (!company && !role && validBullets.length === 0) return null;
@@ -260,6 +263,19 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     comm2 = `(ii)${comm2}`;
   }
 
+  const formatAchLine = (text) => {
+    if (!text) return null;
+    const colonIdx = text.indexOf(":");
+    if (colonIdx > 0 && colonIdx <= 65) {
+      return (
+        <>
+          <strong>{text.slice(0, colonIdx + 1)}</strong>
+          {text.slice(colonIdx + 1)}
+        </>
+      );
+    }
+    return text;
+  };
   const hasAchievements = Boolean(awards || lead1 || lead2 || achievement || comm1 || comm2 || interests);
   const hasSummary = Boolean(data.summary || data.skills);
 
@@ -522,15 +538,15 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
                         <strong>Awards:</strong> {awards}
                       </div>
                     )}
-                    {lead1 && <div className="resume-ach-line">{lead1}</div>}
-                    {lead2 && <div className="resume-ach-line">{lead2}</div>}
+                    {lead1 && <div className="resume-ach-line">{formatAchLine(lead1)}</div>}
+                    {lead2 && <div className="resume-ach-line">{formatAchLine(lead2)}</div>}
                     {achievement && (
-                      <div className="resume-ach-line indent">
-                        <strong>○ Achievement:</strong> {achievement}
+                      <div className="resume-ach-line">
+                        <strong>Achievement:</strong> {achievement}
                       </div>
                     )}
-                    {comm1 && <div className="resume-ach-line">{comm1}</div>}
-                    {comm2 && <div className="resume-ach-line">{comm2}</div>}
+                    {comm1 && <div className="resume-ach-line">{formatAchLine(comm1)}</div>}
+                    {comm2 && <div className="resume-ach-line">{formatAchLine(comm2)}</div>}
                     {interests && (
                       <div className="resume-ach-line">
                         <strong>Interests :</strong> {interests}

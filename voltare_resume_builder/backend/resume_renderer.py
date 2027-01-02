@@ -1,8 +1,45 @@
 """Resume HTML renderer for Voltare resume builder."""
 import json
 import os
+import re
 import base64
 from typing import Optional
+
+_MONTH_MAP = {
+    "january": "JAN", "jan": "JAN",
+    "february": "FEB", "feb": "FEB",
+    "march": "MAR", "mar": "MAR",
+    "april": "APR", "apr": "APR",
+    "may": "MAY",
+    "june": "JUN", "jun": "JUN",
+    "july": "JUL", "jul": "JUL",
+    "august": "AUG", "aug": "AUG",
+    "september": "SEP", "sept": "SEP", "sep": "SEP",
+    "october": "OCT", "oct": "OCT",
+    "november": "NOV", "nov": "NOV",
+    "december": "DEC", "dec": "DEC",
+}
+_MONTH_RE = re.compile(
+    r"\b(january|february|march|april|may|june|july|august|september|october|november|december|sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\.?\b",
+    re.IGNORECASE,
+)
+
+
+def _normalize_months(text: str) -> str:
+    """Normalize any full or abbreviated month name to 3-letter ALL-CAPS."""
+    if not text:
+        return ""
+    return _MONTH_RE.sub(lambda m: _MONTH_MAP.get(m.group(1).lower(), m.group(0).upper()), str(text))
+
+
+def _format_ach_line(escaped_text: str) -> str:
+    """Bold leading label up to ':' (e.g., Leadership:, Community:, Contact Supervisor:)."""
+    if not escaped_text:
+        return ""
+    colon_idx = escaped_text.find(":")
+    if 0 < colon_idx <= 65:
+        return f"<strong>{escaped_text[:colon_idx + 1]}</strong>{escaped_text[colon_idx + 1:]}"
+    return escaped_text
 
 CONFIG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config")
 
@@ -193,7 +230,7 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
         edu_city = _escape_html(edu.get("city_country", ""))
         program = _escape_html(edu.get("program", ""))
         gpa = _escape_html(edu.get("gpa", ""))
-        grad_date = _escape_html(edu.get("graduation_date", ""))
+        grad_date = _escape_html(_normalize_months(edu.get("graduation_date", "")))
         courses = _escape_html(edu.get("relevant_courses", ""))
 
         if not uni and not program and not edu_city:
@@ -231,9 +268,10 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
         res = research[i] if i < len(research) and research[i] else {}
         title = _escape_html(res.get("title", ""))
         org = _escape_html(res.get("organization", ""))
+        location = _escape_html(res.get("location", ""))
         additional = _escape_html(res.get("additional_info", ""))
-        start = _escape_html(res.get("start_date", ""))
-        end = _escape_html(res.get("end_date", ""))
+        start = _escape_html(_normalize_months(res.get("start_date", "")))
+        end = _escape_html(_normalize_months(res.get("end_date", "")))
         raw_bullets = res.get("bullets") or [
             res.get("bullet_1", ""),
             res.get("bullet_2", ""),
@@ -248,10 +286,11 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
             continue
 
         dates = f"{start} – {end}" if start or end else ""
+        org_location = ", ".join(v for v in (org, location) if v)
         heading = ", ".join(
             value for value in (
                 f"<strong>{title}</strong>" if title else "",
-                f"<em>{org}</em>" if org else "",
+                f"<em>{org_location}</em>" if org_location else "",
             ) if value
         )
 
@@ -272,8 +311,8 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
         company = _escape_html(exp.get("company", ""))
         domain = _escape_html(exp.get("domain", ""))
         role = _escape_html(exp.get("role", ""))
-        start = _escape_html(exp.get("start_date", ""))
-        end = _escape_html(exp.get("end_date", ""))
+        start = _escape_html(_normalize_months(exp.get("start_date", "")))
+        end = _escape_html(_normalize_months(exp.get("end_date", "")))
         bullets = exp.get("bullets", []) or []
 
         if not company and not role and not any(bullets):
@@ -315,21 +354,21 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
     if lead1:
         if not lead1.lower().startswith("leadership"):
             lead1 = f"Leadership: (i){lead1}"
-        ach_html += f'<div class="ach-line">{lead1}</div>\n'
+        ach_html += f'<div class="ach-line">{_format_ach_line(lead1)}</div>\n'
     if lead2:
         if not lead2.startswith("(ii)"):
             lead2 = f"(ii){lead2}"
-        ach_html += f'<div class="ach-line">{lead2}</div>\n'
+        ach_html += f'<div class="ach-line">{_format_ach_line(lead2)}</div>\n'
     if ach_text:
-        ach_html += f'<div class="ach-line indent"><strong>○ Achievement:</strong> {ach_text}</div>\n'
+        ach_html += f'<div class="ach-line"><strong>Achievement:</strong> {ach_text}</div>\n'
     if comm1:
         if not comm1.lower().startswith("community"):
             comm1 = f"Community: (i) {comm1}"
-        ach_html += f'<div class="ach-line">{comm1}</div>\n'
+        ach_html += f'<div class="ach-line">{_format_ach_line(comm1)}</div>\n'
     if comm2:
         if not comm2.startswith("(ii)"):
             comm2 = f"(ii){comm2}"
-        ach_html += f'<div class="ach-line">{comm2}</div>\n'
+        ach_html += f'<div class="ach-line">{_format_ach_line(comm2)}</div>\n'
     if interests:
         ach_html += f'<div class="ach-line"><strong>Interests :</strong> {interests}</div>\n'
 
