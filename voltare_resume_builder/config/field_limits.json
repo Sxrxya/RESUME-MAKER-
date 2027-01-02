@@ -109,12 +109,6 @@
                 "label": "University/Organization",
                 "placeholder": "ABC University"
             },
-            "location": {
-                "max_chars": 40,
-                "required": true,
-                "label": "Location",
-                "placeholder": "e.g. Mumbai, India or Remote"
-            },
             "additional_info": {
                 "max_chars": 60,
                 "required": false,
@@ -173,6 +167,12 @@
                         "label": "Role Name",
                         "placeholder": "Role Name"
                     },
+                    "location": {
+                        "max_chars": 40,
+                        "required": true,
+                        "label": "Location",
+                        "placeholder": "e.g. Mumbai, India or Remote"
+                    },
                     "start_date": {
                         "max_chars": 15,
                         "required": true,
@@ -214,6 +214,12 @@
                         "required": false,
                         "label": "Role Name",
                         "placeholder": "Role Name"
+                    },
+                    "location": {
+                        "max_chars": 40,
+                        "required": false,
+                        "label": "Location",
+                        "placeholder": "e.g. Mumbai, India or Remote"
                     },
                     "start_date": {
                         "max_chars": 15,
@@ -263,6 +269,12 @@
                         "required": false,
                         "label": "Role Name",
                         "placeholder": "Role Name"
+                    },
+                    "location": {
+                        "max_chars": 40,
+                        "required": false,
+                        "label": "Location",
+                        "placeholder": "e.g. Mumbai, India or Remote"
                     },
                     "start_date": {
                         "max_chars": 15,

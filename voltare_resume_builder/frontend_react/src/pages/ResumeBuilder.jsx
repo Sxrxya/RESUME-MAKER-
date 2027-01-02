@@ -182,7 +182,6 @@ export default function ResumeBuilder({ initialMode }) {
     research: Boolean(
       formData.res_1_title?.trim() &&
       formData.res_1_org?.trim() &&
-      formData.res_1_location?.trim() &&
       formData.res_1_start?.trim() &&
       formData.res_1_end?.trim() &&
       formData.res_1_b1?.trim() &&
@@ -192,6 +191,7 @@ export default function ResumeBuilder({ initialMode }) {
       formData.exp_1_company?.trim() &&
       formData.exp_1_domain?.trim() &&
       formData.exp_1_role?.trim() &&
+      formData.exp_1_location?.trim() &&
       formData.exp_1_start?.trim() &&
       formData.exp_1_end?.trim() &&
       formData.exp_1_b1?.trim()

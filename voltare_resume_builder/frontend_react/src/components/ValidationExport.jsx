@@ -63,7 +63,6 @@ export default function ValidationExport({
       const missing = [];
       if (!formData.res_1_title?.trim()) missing.push('Title');
       if (!formData.res_1_org?.trim()) missing.push('Organization');
-      if (!formData.res_1_location?.trim()) missing.push('Location');
       if (!formData.res_1_start?.trim()) missing.push('Start Date');
       if (!formData.res_1_end?.trim()) missing.push('End Date');
       if (!formData.res_1_b1?.trim()) missing.push('Bullet 1');
@@ -75,6 +74,7 @@ export default function ValidationExport({
       if (!formData.exp_1_company?.trim()) missing.push('Company');
       if (!formData.exp_1_domain?.trim()) missing.push('Domain');
       if (!formData.exp_1_role?.trim()) missing.push('Role');
+      if (!formData.exp_1_location?.trim()) missing.push('Location');
       if (!formData.exp_1_start?.trim()) missing.push('Start Date');
       if (!formData.exp_1_end?.trim()) missing.push('End Date');
       if (!formData.exp_1_b1?.trim()) missing.push('Bullet 1');

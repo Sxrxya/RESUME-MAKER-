@@ -55,7 +55,7 @@ export default function ProfessionalExperience({ data, onChange }) {
         />
       </div>
 
-      <div className="grid-2-1-1">
+      <div className="grid-2">
         <LimitedTextInput
           name={`exp_${idx}_role`}
           label={fields.role.label}
@@ -65,6 +65,18 @@ export default function ProfessionalExperience({ data, onChange }) {
           required={fields.role.required}
           placeholder={fields.role.placeholder}
         />
+        <LimitedTextInput
+          name={`exp_${idx}_location`}
+          label={fields.location.label}
+          value={data[`exp_${idx}_location`]}
+          onChange={onChange}
+          maxChars={fields.location.max_chars}
+          required={fields.location.required}
+          placeholder={fields.location.placeholder}
+        />
+      </div>
+
+      <div className="grid-2">
         <LimitedTextInput
           name={`exp_${idx}_start`}
           label={fields.start_date.label}

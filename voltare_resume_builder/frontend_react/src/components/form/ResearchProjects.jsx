@@ -53,25 +53,15 @@ export default function ResearchProjects({ data, onChange }) {
           placeholder={p.organization.placeholder}
         />
         <LimitedTextInput
-          name={`res_${idx}_location`}
-          label={p.location.label}
-          value={data[`res_${idx}_location`]}
+          name={`res_${idx}_additional`}
+          label={p.additional_info.label}
+          value={data[`res_${idx}_additional`]}
           onChange={onChange}
-          maxChars={p.location.max_chars}
-          required={isCompulsory}
-          placeholder={p.location.placeholder}
+          maxChars={p.additional_info.max_chars}
+          required={false}
+          placeholder={p.additional_info.placeholder}
         />
       </div>
-
-      <LimitedTextInput
-        name={`res_${idx}_additional`}
-        label={p.additional_info.label}
-        value={data[`res_${idx}_additional`]}
-        onChange={onChange}
-        maxChars={p.additional_info.max_chars}
-        required={false}
-        placeholder={p.additional_info.placeholder}
-      />
 
       <div className="grid-2">
         <LimitedTextInput

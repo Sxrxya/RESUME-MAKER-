@@ -170,7 +170,6 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
   const resEntries = [1, 2, 3].map((idx) => {
     const title = data[`res_${idx}_title`] || "";
     const org = data[`res_${idx}_org`] || "";
-    const location = data[`res_${idx}_location`] || "";
     const additional = data[`res_${idx}_additional`] || "";
     const start = normalizeMonthAbbreviations(data[`res_${idx}_start`] || "");
     const end = normalizeMonthAbbreviations(data[`res_${idx}_end`] || "");
@@ -180,15 +179,14 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     if (!title && !org && !b1 && !b2) return null;
 
     const dates = start || end ? `${start} – ${end}` : "";
-    const orgLocation = [org, location].filter(Boolean).join(", ");
 
     return (
       <div key={`res-${idx}`} className="resume-research-entry">
         <div className="resume-entry-row">
           <span className="resume-entry-left">
             {title && <strong>{title}</strong>}
-            {title && orgLocation && ", "}
-            {orgLocation && <em>{orgLocation}</em>}
+            {title && org && ", "}
+            {org && <em>{org}</em>}
           </span>
           <span className="resume-entry-right">
             <strong>{dates}</strong>
@@ -214,6 +212,7 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     const company = data[`exp_${idx}_company`] || "";
     const domain = data[`exp_${idx}_domain`] || "";
     const role = data[`exp_${idx}_role`] || "";
+    const location = data[`exp_${idx}_location`] || "";
     const start = normalizeMonthAbbreviations(data[`exp_${idx}_start`] || "");
     const end = normalizeMonthAbbreviations(data[`exp_${idx}_end`] || "");
     const validBullets = bullets.filter(Boolean);
@@ -221,7 +220,7 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     if (!company && !role && validBullets.length === 0) return null;
 
     const dates = start || end ? `${start} – ${end}` : "";
-    const roleDetails = [domain, role].filter(Boolean).join(", ");
+    const roleDetails = [domain, role, location].filter(Boolean).join(", ");
 
     return (
       <div key={`exp-${idx}`} className="resume-experience-entry">

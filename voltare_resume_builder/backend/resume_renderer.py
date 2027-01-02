@@ -268,7 +268,6 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
         res = research[i] if i < len(research) and research[i] else {}
         title = _escape_html(res.get("title", ""))
         org = _escape_html(res.get("organization", ""))
-        location = _escape_html(res.get("location", ""))
         additional = _escape_html(res.get("additional_info", ""))
         start = _escape_html(_normalize_months(res.get("start_date", "")))
         end = _escape_html(_normalize_months(res.get("end_date", "")))
@@ -286,11 +285,10 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
             continue
 
         dates = f"{start} – {end}" if start or end else ""
-        org_location = ", ".join(v for v in (org, location) if v)
         heading = ", ".join(
             value for value in (
                 f"<strong>{title}</strong>" if title else "",
-                f"<em>{org_location}</em>" if org_location else "",
+                f"<em>{org}</em>" if org else "",
             ) if value
         )
 
@@ -311,6 +309,7 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
         company = _escape_html(exp.get("company", ""))
         domain = _escape_html(exp.get("domain", ""))
         role = _escape_html(exp.get("role", ""))
+        location = _escape_html(exp.get("location", ""))
         start = _escape_html(_normalize_months(exp.get("start_date", "")))
         end = _escape_html(_normalize_months(exp.get("end_date", "")))
         bullets = exp.get("bullets", []) or []
@@ -319,7 +318,7 @@ def render_resume_html(data: dict, watermark_path: str = "", watermark_base64: s
             continue
 
         dates = f"{start} – {end}" if start or end else ""
-        role_details = ", ".join(value for value in (domain, role) if value)
+        role_details = ", ".join(value for value in (domain, role, location) if value)
         experience_heading = ", ".join(
             value for value in (
                 f"<strong>{company}</strong>" if company else "",
