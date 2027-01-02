@@ -58,7 +58,7 @@ export default function ResearchProjects({ data, onChange }) {
           value={data[`res_${idx}_location`]}
           onChange={onChange}
           maxChars={p.location.max_chars}
-          required={false}
+          required={isCompulsory}
           placeholder={p.location.placeholder}
         />
       </div>

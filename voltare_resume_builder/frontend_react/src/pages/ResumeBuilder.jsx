@@ -166,19 +166,23 @@ export default function ResumeBuilder({ initialMode }) {
       formData.edu_1_university?.trim() &&
       formData.edu_1_city?.trim() &&
       formData.edu_1_program?.trim() &&
-      formData.edu_1_date?.trim() &&
+      formData.edu_1_start?.trim() &&
+      formData.edu_1_end?.trim() &&
       formData.edu_2_university?.trim() &&
       formData.edu_2_city?.trim() &&
       formData.edu_2_program?.trim() &&
-      formData.edu_2_date?.trim() &&
+      formData.edu_2_start?.trim() &&
+      formData.edu_2_end?.trim() &&
       formData.edu_3_university?.trim() &&
       formData.edu_3_city?.trim() &&
       formData.edu_3_program?.trim() &&
-      formData.edu_3_date?.trim()
+      formData.edu_3_start?.trim() &&
+      formData.edu_3_end?.trim()
     ),
     research: Boolean(
       formData.res_1_title?.trim() &&
       formData.res_1_org?.trim() &&
+      formData.res_1_location?.trim() &&
       formData.res_1_start?.trim() &&
       formData.res_1_end?.trim() &&
       formData.res_1_b1?.trim() &&

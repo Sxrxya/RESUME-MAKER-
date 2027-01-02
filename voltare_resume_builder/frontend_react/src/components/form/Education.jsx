@@ -114,18 +114,8 @@ export default function Education({ data, onChange }) {
         />
       </div>
 
-      {/* Row 3: Graduation Date & City */}
-      <div className="grid-2">
-        <LimitedTextInput
-          name={`edu_${idx}_date`}
-          label="Duration (From - To)"
-          value={data[`edu_${idx}_date`]}
-          onChange={onChange}
-          onBlur={() => onChange(`edu_${idx}_date`, normalizeMonthAbbreviations(data[`edu_${idx}_date`]))}
-          maxChars={p.graduation_date.max_chars}
-          required={isRequired}
-          placeholder="e.g. FEB 2022 - MAR 2025"
-        />
+      {/* Row 3: From, To & City */}
+      <div className="grid-2-1-1">
         <LimitedTextInput
           name={`edu_${idx}_city`}
           label={p.city_country.label}
@@ -134,6 +124,26 @@ export default function Education({ data, onChange }) {
           maxChars={p.city_country.max_chars}
           required={isRequired}
           placeholder={p.city_country.placeholder}
+        />
+        <LimitedTextInput
+          name={`edu_${idx}_start`}
+          label="From"
+          value={data[`edu_${idx}_start`]}
+          onChange={onChange}
+          onBlur={() => onChange(`edu_${idx}_start`, normalizeMonthAbbreviations(data[`edu_${idx}_start`]))}
+          maxChars={15}
+          required={isRequired}
+          placeholder="e.g. FEB 2022"
+        />
+        <LimitedTextInput
+          name={`edu_${idx}_end`}
+          label="To"
+          value={data[`edu_${idx}_end`]}
+          onChange={onChange}
+          onBlur={() => onChange(`edu_${idx}_end`, normalizeMonthAbbreviations(data[`edu_${idx}_end`]))}
+          maxChars={15}
+          required={isRequired}
+          placeholder="e.g. MAR 2025"
         />
       </div>
     </div>

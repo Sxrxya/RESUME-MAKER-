@@ -35,19 +35,22 @@ export const SAMPLE_CANDIDATE_DATA = {
   edu_1_city: "Mumbai, India",
   edu_1_program: "B.Tech Computer Science",
   edu_1_gpa: "(GPA – 8.9/10)",
-  edu_1_date: "AUG 2020 - MAY 2024",
+  edu_1_start: "AUG 2020",
+  edu_1_end: "MAY 2024",
   edu_1_courses: "Algorithms, Distributed Systems, Databases",
   edu_2_university: "Delhi Public School",
   edu_2_city: "Mumbai, India",
   edu_2_program: "CBSE Class XII",
   edu_2_gpa: "",
-  edu_2_date: "JUN 2018 - MAY 2020",
+  edu_2_start: "JUN 2018",
+  edu_2_end: "MAY 2020",
   edu_2_courses: "Physics, Chemistry, Mathematics, Computer Science",
   edu_3_university: "National Public School",
   edu_3_city: "Mumbai, India",
   edu_3_program: "CBSE Class X",
   edu_3_gpa: "",
-  edu_3_date: "JUN 2016 - MAY 2018",
+  edu_3_start: "JUN 2016",
+  edu_3_end: "MAY 2018",
   edu_3_courses: "Science, Mathematics, English",
   res_1_title: "Distributed Task Scheduler",
   res_1_org: "IIT Bombay",
@@ -135,7 +138,7 @@ export const LIMITS = {
     entry_fields: {
       title: { max_chars: 70, required: true, label: "Project/Research Title", placeholder: "Research Paper /Project Name" },
       organization: { max_chars: 50, required: true, label: "University/Organization", placeholder: "ABC University" },
-      location: { max_chars: 40, required: false, label: "Location", placeholder: "e.g. Mumbai, India or Remote" },
+      location: { max_chars: 40, required: true, label: "Location", placeholder: "e.g. Mumbai, India or Remote" },
       additional_info: { max_chars: 60, required: false, label: "Additional Information", placeholder: "with additional information (if any)" },
       start_date: { max_chars: 15, required: true, label: "Start Date", placeholder: "Mon YYYY" },
       end_date: { max_chars: 15, required: true, label: "End Date", placeholder: "Mon YYYY" },
@@ -222,14 +225,20 @@ export function toStructuredData(formData) {
       summary: formData.summary || "",
       skills: formData.skills || "",
     },
-    education: [1, 2, 3].map(i => ({
-      university: formData[`edu_${i}_university`] || "",
-      city_country: formData[`edu_${i}_city`] || "",
-      program: formData[`edu_${i}_program`] || "",
-      gpa: formData[`edu_${i}_gpa`] || "",
-      graduation_date: normalizeMonthAbbreviations(formData[`edu_${i}_date`] || ""),
-      relevant_courses: formData[`edu_${i}_courses`] || "",
-    })),
+    education: [1, 2, 3].map(i => {
+      const start = normalizeMonthAbbreviations((formData[`edu_${i}_start`] || "").trim());
+      const end = normalizeMonthAbbreviations((formData[`edu_${i}_end`] || "").trim());
+      const legacyDate = normalizeMonthAbbreviations((formData[`edu_${i}_date`] || "").trim());
+      const graduationDate = (start || end) ? [start, end].filter(Boolean).join(" – ") : legacyDate;
+      return {
+        university: formData[`edu_${i}_university`] || "",
+        city_country: formData[`edu_${i}_city`] || "",
+        program: formData[`edu_${i}_program`] || "",
+        gpa: formData[`edu_${i}_gpa`] || "",
+        graduation_date: graduationDate,
+        relevant_courses: formData[`edu_${i}_courses`] || "",
+      };
+    }),
     research_projects: [1, 2, 3].map(i => ({
       title: formData[`res_${i}_title`] || "",
       organization: formData[`res_${i}_org`] || "",

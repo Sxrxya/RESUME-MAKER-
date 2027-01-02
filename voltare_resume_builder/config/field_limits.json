@@ -111,7 +111,7 @@
             },
             "location": {
                 "max_chars": 40,
-                "required": false,
+                "required": true,
                 "label": "Location",
                 "placeholder": "e.g. Mumbai, India or Remote"
             },

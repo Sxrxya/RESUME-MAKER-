@@ -122,7 +122,10 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
     const eduCity = data[`edu_${idx}_city`] || "";
     const program = data[`edu_${idx}_program`] || "";
     const gpa = data[`edu_${idx}_gpa`] || "";
-    const gradDate = normalizeMonthAbbreviations(data[`edu_${idx}_date`] || "");
+    const eduStart = normalizeMonthAbbreviations((data[`edu_${idx}_start`] || "").trim());
+    const eduEnd = normalizeMonthAbbreviations((data[`edu_${idx}_end`] || "").trim());
+    const legacyGrad = normalizeMonthAbbreviations((data[`edu_${idx}_date`] || "").trim());
+    const gradDate = (eduStart || eduEnd) ? [eduStart, eduEnd].filter(Boolean).join(" – ") : legacyGrad;
     const courses = data[`edu_${idx}_courses`] || "";
 
     if (!uni && !program && !eduCity) return null;

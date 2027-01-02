@@ -55,14 +55,15 @@ export default function ValidationExport({
     }
     if (!sectionStatus.education) {
       const missingEntries = [1, 2, 3].filter(
-        i => !formData[`edu_${i}_university`]?.trim() || !formData[`edu_${i}_city`]?.trim() || !formData[`edu_${i}_program`]?.trim() || !formData[`edu_${i}_date`]?.trim()
+        i => !formData[`edu_${i}_university`]?.trim() || !formData[`edu_${i}_city`]?.trim() || !formData[`edu_${i}_program`]?.trim() || !formData[`edu_${i}_start`]?.trim() || !formData[`edu_${i}_end`]?.trim()
       );
-      if (missingEntries.length) reasons.push(`Education: complete Entry ${missingEntries.join(', ')} (University/School, City, Program, Date)`);
+      if (missingEntries.length) reasons.push(`Education: complete Entry ${missingEntries.join(', ')} (University/School, City, Program, From, To)`);
     }
     if (!sectionStatus.research) {
       const missing = [];
       if (!formData.res_1_title?.trim()) missing.push('Title');
       if (!formData.res_1_org?.trim()) missing.push('Organization');
+      if (!formData.res_1_location?.trim()) missing.push('Location');
       if (!formData.res_1_start?.trim()) missing.push('Start Date');
       if (!formData.res_1_end?.trim()) missing.push('End Date');
       if (!formData.res_1_b1?.trim()) missing.push('Bullet 1');
