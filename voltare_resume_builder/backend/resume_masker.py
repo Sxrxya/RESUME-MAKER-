@@ -32,7 +32,7 @@ from docx.oxml.ns import qn
 logger = logging.getLogger(__name__)
 
 EMAIL_MASK = "xxxx@gmail.com"
-LINKEDIN_MASK = "Linxxxin"
+LINKEDIN_MASK = "LinkedIn"
 GITHUB_MASK = "gitxxhubxxx"
 PHONE_MASK_SUFFIX = "xxxxx"
 

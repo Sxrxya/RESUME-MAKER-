@@ -194,7 +194,8 @@ export default function ResumeBuilder({ initialMode }) {
       formData.exp_1_location?.trim() &&
       formData.exp_1_start?.trim() &&
       formData.exp_1_end?.trim() &&
-      formData.exp_1_b1?.trim()
+      formData.exp_1_b1?.trim() &&
+      formData.exp_1_b2?.trim()
     ),
     achievements: Boolean(
       formData.awards?.trim() ||

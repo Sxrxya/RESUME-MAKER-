@@ -78,6 +78,7 @@ export default function ValidationExport({
       if (!formData.exp_1_start?.trim()) missing.push('Start Date');
       if (!formData.exp_1_end?.trim()) missing.push('End Date');
       if (!formData.exp_1_b1?.trim()) missing.push('Bullet 1');
+      if (!formData.exp_1_b2?.trim()) missing.push('Bullet 2');
       if (missing.length) reasons.push(`Experience 1: ${missing.join(', ')}`);
     }
     return reasons;

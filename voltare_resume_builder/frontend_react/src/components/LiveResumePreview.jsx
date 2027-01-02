@@ -5,14 +5,14 @@ function buildStandardVars(ratio) {
   const r = Math.min(1, Math.max(0, ratio));
   const lerp = (a, b) => a + (b - a) * r;
   return {
-    '--resume-font-size': `${lerp(10.0, 11.6).toFixed(2)}pt`,
-    '--resume-line-height': `${lerp(1.16, 1.44).toFixed(2)}`,
-    '--resume-section-margin-top': `${lerp(6.0, 22.0).toFixed(1)}pt`,
-    '--resume-section-body-margin': `${lerp(2.5, 6.5).toFixed(1)}pt`,
-    '--resume-entry-margin-bottom': `${lerp(2.5, 12.0).toFixed(1)}pt`,
-    '--resume-bullet-margin-bottom': `${lerp(0.5, 4.5).toFixed(1)}pt`,
-    '--resume-content-padding': `${Math.round(lerp(26, 38))}pt 36pt ${Math.round(lerp(18, 30))}pt 21pt`,
-    '--resume-summary-margin-bottom': `${lerp(2.0, 6.0).toFixed(1)}pt`,
+    '--resume-font-size': `${lerp(10.0, 11.4).toFixed(2)}pt`,
+    '--resume-line-height': `${lerp(1.16, 1.40).toFixed(2)}`,
+    '--resume-section-margin-top': `${lerp(4.0, 11.0).toFixed(1)}pt`,
+    '--resume-section-body-margin': `${lerp(1.5, 3.5).toFixed(1)}pt`,
+    '--resume-entry-margin-bottom': `${lerp(2.0, 6.0).toFixed(1)}pt`,
+    '--resume-bullet-margin-bottom': `${lerp(0.5, 2.5).toFixed(1)}pt`,
+    '--resume-content-padding': `${Math.round(lerp(24, 34))}pt 36pt ${Math.round(lerp(18, 26))}pt 21pt`,
+    '--resume-summary-margin-bottom': `${lerp(1.5, 3.5).toFixed(1)}pt`,
   };
 }
 
@@ -20,14 +20,14 @@ function buildExtraSpaciousVars(ratio) {
   const r = Math.min(1, Math.max(0, ratio));
   const lerp = (a, b) => a + (b - a) * r;
   return {
-    '--resume-font-size': `${lerp(11.6, 11.8).toFixed(2)}pt`,
-    '--resume-line-height': `${lerp(1.44, 1.56).toFixed(2)}`,
-    '--resume-section-margin-top': `${lerp(22.0, 38.0).toFixed(1)}pt`,
-    '--resume-section-body-margin': `${lerp(6.5, 10.0).toFixed(1)}pt`,
-    '--resume-entry-margin-bottom': `${lerp(12.0, 20.0).toFixed(1)}pt`,
-    '--resume-bullet-margin-bottom': `${lerp(4.5, 8.0).toFixed(1)}pt`,
-    '--resume-content-padding': `${Math.round(lerp(38, 44))}pt 36pt ${Math.round(lerp(30, 36))}pt 21pt`,
-    '--resume-summary-margin-bottom': `${lerp(6.0, 10.0).toFixed(1)}pt`,
+    '--resume-font-size': `${lerp(11.4, 11.8).toFixed(2)}pt`,
+    '--resume-line-height': `${lerp(1.40, 1.52).toFixed(2)}`,
+    '--resume-section-margin-top': `${lerp(11.0, 18.0).toFixed(1)}pt`,
+    '--resume-section-body-margin': `${lerp(3.5, 5.5).toFixed(1)}pt`,
+    '--resume-entry-margin-bottom': `${lerp(6.0, 10.0).toFixed(1)}pt`,
+    '--resume-bullet-margin-bottom': `${lerp(2.5, 4.0).toFixed(1)}pt`,
+    '--resume-content-padding': `${Math.round(lerp(34, 40))}pt 36pt ${Math.round(lerp(26, 32))}pt 21pt`,
+    '--resume-summary-margin-bottom': `${lerp(3.5, 5.5).toFixed(1)}pt`,
   };
 }
 
@@ -205,9 +205,9 @@ export default function LiveResumePreview({ data, watermarkBase64 = "", onLayout
 
   // Professional experience entries (skip unused entries)
   const expEntries = [
-    { idx: 1, bullets: [data.exp_1_b1] },
+    { idx: 1, bullets: [data.exp_1_b1, data.exp_1_b2] },
     { idx: 2, bullets: [data.exp_2_b1, data.exp_2_b2] },
-    { idx: 3, bullets: [data.exp_3_b1] },
+    { idx: 3, bullets: [data.exp_3_b1, data.exp_3_b2] },
   ].map(({ idx, bullets }) => {
     const company = data[`exp_${idx}_company`] || "";
     const domain = data[`exp_${idx}_domain`] || "";

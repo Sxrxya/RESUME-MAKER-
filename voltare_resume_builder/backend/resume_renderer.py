@@ -655,14 +655,14 @@ body {{
     var r = Math.min(1, Math.max(0, ratio));
     var lerp = function (a, b) {{ return a + (b - a) * r; }};
     return {{
-      '--line-height': lerp(1.16, 1.44).toFixed(2),
-      '--section-margin-top': lerp(6.0, 22.0).toFixed(1) + 'pt',
-      '--section-body-margin': lerp(2.5, 6.5).toFixed(1) + 'pt',
-      '--entry-margin-bottom': lerp(2.5, 12.0).toFixed(1) + 'pt',
-      '--bullet-margin-bottom': lerp(0.5, 4.5).toFixed(1) + 'pt',
-      '--content-padding': Math.round(lerp(26, 38)) + 'pt 36pt ' + Math.round(lerp(18, 30)) + 'pt 21pt',
-      '--font-size': lerp(10.0, 11.6).toFixed(2) + 'pt',
-      '--summary-margin-bottom': lerp(2.0, 6.0).toFixed(1) + 'pt'
+      '--line-height': lerp(1.16, 1.40).toFixed(2),
+      '--section-margin-top': lerp(4.0, 11.0).toFixed(1) + 'pt',
+      '--section-body-margin': lerp(1.5, 3.5).toFixed(1) + 'pt',
+      '--entry-margin-bottom': lerp(2.0, 6.0).toFixed(1) + 'pt',
+      '--bullet-margin-bottom': lerp(0.5, 2.5).toFixed(1) + 'pt',
+      '--content-padding': Math.round(lerp(24, 34)) + 'pt 36pt ' + Math.round(lerp(18, 26)) + 'pt 21pt',
+      '--font-size': lerp(10.0, 11.4).toFixed(2) + 'pt',
+      '--summary-margin-bottom': lerp(1.5, 3.5).toFixed(1) + 'pt'
     }};
   }}
 
@@ -670,14 +670,14 @@ body {{
     var r = Math.min(1, Math.max(0, ratio));
     var lerp = function (a, b) {{ return a + (b - a) * r; }};
     return {{
-      '--line-height': lerp(1.44, 1.56).toFixed(2),
-      '--section-margin-top': lerp(22.0, 38.0).toFixed(1) + 'pt',
-      '--section-body-margin': lerp(6.5, 10.0).toFixed(1) + 'pt',
-      '--entry-margin-bottom': lerp(12.0, 20.0).toFixed(1) + 'pt',
-      '--bullet-margin-bottom': lerp(4.5, 8.0).toFixed(1) + 'pt',
-      '--content-padding': Math.round(lerp(38, 44)) + 'pt 36pt ' + Math.round(lerp(30, 36)) + 'pt 21pt',
-      '--font-size': lerp(11.6, 11.8).toFixed(2) + 'pt',
-      '--summary-margin-bottom': lerp(6.0, 10.0).toFixed(1) + 'pt'
+      '--line-height': lerp(1.40, 1.52).toFixed(2),
+      '--section-margin-top': lerp(11.0, 18.0).toFixed(1) + 'pt',
+      '--section-body-margin': lerp(3.5, 5.5).toFixed(1) + 'pt',
+      '--entry-margin-bottom': lerp(6.0, 10.0).toFixed(1) + 'pt',
+      '--bullet-margin-bottom': lerp(2.5, 4.0).toFixed(1) + 'pt',
+      '--content-padding': Math.round(lerp(34, 40)) + 'pt 36pt ' + Math.round(lerp(26, 32)) + 'pt 21pt',
+      '--font-size': lerp(11.4, 11.8).toFixed(2) + 'pt',
+      '--summary-margin-bottom': lerp(3.5, 5.5).toFixed(1) + 'pt'
     }};
   }}
 

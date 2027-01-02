@@ -52,12 +52,12 @@ def _make_data(**overrides):
         ],
         "professional_experience": [
             {"company": "Google", "domain": "Tech", "role": "SDE", "location": "Bengaluru, India",
-             "start_date": "Jun 2024", "end_date": "Present", "bullets": ["Developed APIs."]},
+             "start_date": "Jun 2024", "end_date": "Present", "bullets": ["Developed APIs.", "Improved latency."]},
             {"company": "Amazon", "domain": "E-Commerce", "role": "SDE-2", "location": "Hyderabad, India",
              "start_date": "Jan 2023", "end_date": "May 2024",
              "bullets": ["Led team.", "Improved latency."]},
             {"company": "Startup", "domain": "FinTech", "role": "Intern", "location": "Mumbai, India",
-             "start_date": "May 2022", "end_date": "Dec 2022", "bullets": ["Built dashboard."]},
+             "start_date": "May 2022", "end_date": "Dec 2022", "bullets": ["Built dashboard.", "Added tests."]},
         ],
         "achievements_leadership": {
             "awards": "Dean's List",

@@ -80,6 +80,7 @@ export const SAMPLE_CANDIDATE_DATA = {
   exp_1_start: "MAY 2023",
   exp_1_end: "JUL 2023",
   exp_1_b1: "Fusce ac turpis quis ligula lacinia aliquet. Mauris ipsum. Nulla metus metus, ullamcorper vel, tincidunt sed, euismod in, nibh.Quisque volutpat condimentum velit. Class aptent taciti sociosqu ad litora torquent per conubia nostra per inceptos himenaeos.",
+  exp_1_b2: "Collaborated with product and backend teams to optimize REST API latency and automated integration test coverage.",
   exp_2_company: "Vertex Solutions",
   exp_2_domain: "Cloud SaaS",
   exp_2_role: "Backend Developer Intern",
@@ -95,6 +96,7 @@ export const SAMPLE_CANDIDATE_DATA = {
   exp_3_start: "MAY 2022",
   exp_3_end: "JUL 2022",
   exp_3_b1: "In hac habitasse platea dictumst. Curabitur at lacus ac velit ornare lobortis. Curabitur a felis in nunc fringilla tristique. Praesent congue erat at massa. Sed cursus turpis vitae tortor. Vivamus quis mi. Phasellus a est. Phasellus magna quis ligula lacinia aliquet.",
+  exp_3_b2: "Evaluated model inference benchmarks and documented reproducible evaluation pipelines for the research team.",
   awards: "Aenean imperdiet. Etiam ultricies nisi vel augue.Curabitur ullamcorper ultricies nisi. Nam eget dui Etiam rhoncus .",
   leadership_1: "Leadership Role, Community/Club Name: Aenean ut eros et nisl sagittis vestibulum. Nullam nulla eros, ultricies sit amet, nonummy id imperdiet feugiat, pede. Pellentesque habitant morbi tristique senectus et netus.",
   leadership_2: "Leadership Role, Community/Club Name: Etiam imperdiet imperdiet orci. Nunc nec neque. Phasellus leo dolor, tempus non, auctor et, hendrerit quis, nisi. Curabitur ligula sapien, tincidunt non, euismod vitae, posuere.",
@@ -149,7 +151,7 @@ export const LIMITS = {
     num_entries: 3,
     entries: [
       {
-        num_bullets: 1,
+        num_bullets: 2,
         fields: {
           company: { max_chars: 50, required: true, label: "Company Name", placeholder: "XYZ Company" },
           domain: { max_chars: 35, required: true, label: "Domain/Industry", placeholder: "Domain/Industry" },
@@ -157,7 +159,8 @@ export const LIMITS = {
           location: { max_chars: 40, required: true, label: "Location", placeholder: "e.g. Mumbai, India or Remote" },
           start_date: { max_chars: 15, required: true, label: "Start Date", placeholder: "Mon YYYY" },
           end_date: { max_chars: 15, required: true, label: "End Date", placeholder: "Mon YYYY" },
-          bullet_1: { max_chars: 285, max_lines: 3, required: true, label: "Description", placeholder: "Bullet point description..." }
+          bullet_1: { max_chars: 285, max_lines: 3, required: true, label: "Description 1", placeholder: "First bullet point description..." },
+          bullet_2: { max_chars: 285, max_lines: 3, required: true, label: "Description 2", placeholder: "Second bullet point description..." }
         }
       },
       {
@@ -174,7 +177,7 @@ export const LIMITS = {
         }
       },
       {
-        num_bullets: 1,
+        num_bullets: 2,
         fields: {
           company: { max_chars: 50, required: false, label: "Company Name", placeholder: "XYZ Company" },
           domain: { max_chars: 35, required: false, label: "Domain/Industry", placeholder: "Domain/Industry" },
@@ -182,7 +185,8 @@ export const LIMITS = {
           location: { max_chars: 40, required: false, label: "Location", placeholder: "e.g. Mumbai, India or Remote" },
           start_date: { max_chars: 15, required: false, label: "Start Date", placeholder: "Mon YYYY" },
           end_date: { max_chars: 15, required: false, label: "End Date", placeholder: "Mon YYYY" },
-          bullet_1: { max_chars: 285, max_lines: 3, required: false, label: "Description", placeholder: "Bullet point description..." }
+          bullet_1: { max_chars: 285, max_lines: 3, required: false, label: "Description 1", placeholder: "First bullet point description..." },
+          bullet_2: { max_chars: 285, max_lines: 3, required: false, label: "Description 2", placeholder: "Second bullet point description..." }
         }
       }
     ]
@@ -258,7 +262,7 @@ export function toStructuredData(formData) {
         location: formData.exp_1_location || "",
         start_date: normalizeMonthAbbreviations(formData.exp_1_start || ""),
         end_date: normalizeMonthAbbreviations(formData.exp_1_end || ""),
-        bullets: [formData.exp_1_b1 || ""],
+        bullets: [formData.exp_1_b1 || "", formData.exp_1_b2 || ""],
       },
       {
         company: formData.exp_2_company || "",
@@ -276,7 +280,7 @@ export function toStructuredData(formData) {
         location: formData.exp_3_location || "",
         start_date: normalizeMonthAbbreviations(formData.exp_3_start || ""),
         end_date: normalizeMonthAbbreviations(formData.exp_3_end || ""),
-        bullets: [formData.exp_3_b1 || ""],
+        bullets: [formData.exp_3_b1 || "", formData.exp_3_b2 || ""],
       },
     ],
     achievements_leadership: {

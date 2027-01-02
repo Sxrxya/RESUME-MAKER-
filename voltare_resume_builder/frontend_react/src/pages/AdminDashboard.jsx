@@ -376,7 +376,7 @@ export default function AdminDashboard() {
               <span className="rule-icon">🔗</span>
               <div>
                 <strong>LinkedIn Profiles</strong>
-                <p>Profile details are replaced with <code>Linxxxin</code></p>
+                <p>Profile details are replaced with <code>LinkedIn</code></p>
               </div>
             </div>
             <div className="rule-item">
